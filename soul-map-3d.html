@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>3D相関図 ∞ Soul Nexus</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#0a0a14; --ink2:#10101f; --ink3:#16162a;
+  --parch:#ece6d8; --parch-dim:#9a96a8;
+  --fire:#ff6b4a; --water:#3dd5d0; --earth:#d4af37; --air:#9d7bff; --spirit:#ff5e9c;
+  --line:rgba(236,230,216,.1);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  background:var(--ink); color:var(--parch);
+  font-family:'Zen Kaku Gothic New',sans-serif;
+  overflow-x:hidden; line-height:1.6;
+}
+::selection{background:var(--spirit);color:var(--ink)}
+
+/* ATMOSPHERE */
+.void{position:fixed;inset:0;z-index:0;pointer-events:none}
+.void canvas{width:100%;height:100%;display:block}
+.grain{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.04;mix-blend-mode:overlay}
+
+
+.section-head{display:flex;align-items:baseline;gap:1.5rem;margin-bottom:1rem;flex-wrap:wrap}
+.section-head h2{font-family:'Cormorant',serif;font-size:clamp(2rem,5vw,3.5rem);font-weight:500}
+.section-head .idx{font-family:'JetBrains Mono',monospace;font-size:.7rem;letter-spacing:.3em;
+  color:var(--parch-dim)}
+.section-desc{color:var(--parch-dim);max-width:50ch;margin-bottom:3rem;font-size:.95rem}
+
+/* MODAL */
+.modal{position:fixed;inset:0;z-index:100;display:none;align-items:center;justify-content:center;
+  padding:2rem;background:rgba(5,5,12,.85);backdrop-filter:blur(8px)}
+.modal.open{display:flex;animation:fadeUp .4s}
+.modal-card{position:relative;background:var(--ink2);border:1px solid var(--line);
+  border-radius:8px;max-width:540px;width:100%;padding:3rem;overflow:hidden}
+.modal-card::before{content:"";position:absolute;top:0;left:0;right:0;height:140px;
+  background:radial-gradient(ellipse at 50% 0%,var(--glow,var(--air)),transparent 70%);
+  opacity:.18;pointer-events:none}
+.modal-close{position:absolute;top:1.5rem;right:1.5rem;background:none;border:none;
+  color:var(--parch-dim);cursor:pointer;font-size:1.5rem;line-height:1;transition:.2s;z-index:2}
+.modal-close:hover{color:var(--parch);transform:rotate(90deg)}
+.modal-el{font-family:'JetBrains Mono',monospace;font-size:.65rem;letter-spacing:.3em;
+  text-transform:uppercase;color:var(--glow,var(--air));margin-bottom:1rem}
+.modal-name{font-family:'Cormorant',serif;font-size:2.8rem;font-weight:500;line-height:1;margin-bottom:.5rem}
+.modal-code{font-family:'JetBrains Mono',monospace;font-size:1rem;font-weight:500;
+  color:var(--glow,var(--air));margin:1.5rem 0;letter-spacing:.03em;line-height:1.6}
+.modal-role{font-size:1rem;line-height:1.7;color:var(--parch);margin-bottom:2rem}
+.modal-grid{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);
+  border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.modal-field{background:var(--ink2);padding:1rem 1.2rem}
+.modal-field .k{font-family:'JetBrains Mono',monospace;font-size:.6rem;letter-spacing:.2em;
+  text-transform:uppercase;color:var(--parch-dim);margin-bottom:.4rem}
+.modal-field .v{font-size:.95rem}
+.modal-perspective-btn{margin-top:1.8rem;width:100%;background:none;border:1px solid var(--glow,var(--air));
+  color:var(--glow,var(--air));padding:.9rem 1.2rem;border-radius:3px;cursor:pointer;
+  font-family:'Zen Kaku Gothic New';font-weight:500;font-size:.85rem;transition:.25s}
+.modal-perspective-btn:hover{background:var(--glow,var(--air));color:var(--ink)}
+
+
+/* HAMBURGER NAV */
+.hamburger{position:fixed;top:1.5rem;right:1.5rem;z-index:90;width:46px;height:46px;
+  background:var(--ink2);border:1px solid var(--line);border-radius:4px;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
+  transition:.3s}
+.hamburger:hover{border-color:var(--parch-dim)}
+.hamburger span{display:block;width:20px;height:1.5px;background:var(--parch);
+  transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .35s}
+.hamburger.open span:nth-child(1){transform:translateY(6.5px) rotate(45deg)}
+.hamburger.open span:nth-child(2){opacity:0}
+.hamburger.open span:nth-child(3){transform:translateY(-6.5px) rotate(-45deg)}
+
+.navmenu{position:fixed;top:0;right:0;height:100vh;width:320px;max-width:85vw;z-index:95;
+  background:linear-gradient(180deg,var(--ink2),var(--ink));border-left:1px solid var(--line);
+  padding:6rem 1.5rem 2rem;display:flex;flex-direction:column;gap:.6rem;
+  transform:translateX(100%);transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+.navmenu.open{transform:translateX(0)}
+.nav-link{display:flex;align-items:center;gap:1rem;padding:1.1rem 1.2rem;border-radius:4px;
+  border:1px solid var(--line);text-decoration:none;color:var(--parch);transition:.25s;
+  background:var(--ink2)}
+.nav-link:hover{border-color:var(--air);transform:translateX(-4px)}
+.nav-link.active{border-color:var(--spirit);background:rgba(255,94,156,.06)}
+.nav-link.active .nav-ico{color:var(--spirit)}
+.nav-ico{font-family:'Cormorant',serif;font-size:1.6rem;color:var(--parch-dim);width:1.6rem;
+  text-align:center;flex-shrink:0}
+.nav-text{font-family:'Zen Kaku Gothic New';font-weight:700;font-size:1rem;display:flex;
+  flex-direction:column;gap:.2rem}
+.nav-text small{font-family:'JetBrains Mono',monospace;font-weight:400;font-size:.65rem;
+  letter-spacing:.15em;color:var(--parch-dim)}
+.navmenu-overlay{position:fixed;inset:0;z-index:92;background:rgba(5,5,12,.6);
+  backdrop-filter:blur(4px);opacity:0;visibility:hidden;transition:opacity .4s,visibility .4s}
+.navmenu-overlay.open{opacity:1;visibility:visible}
+@media(max-width:600px){
+  .hamburger{top:1rem;right:1rem}
+}
+
+/* RANKINGS */
+.rankings{position:relative;z-index:2;max-width:1400px;margin:0 auto;padding:5rem 2rem 2rem}
+.rank-tabs{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:2.5rem}
+.rank-tab{background:var(--ink2);border:1px solid var(--line);color:var(--parch-dim);
+  padding:.9rem 1.5rem;border-radius:3px;cursor:pointer;font-family:'Zen Kaku Gothic New';
+  font-weight:500;font-size:.95rem;transition:.25s;display:flex;align-items:center;gap:.7rem}
+.rank-tab:hover{color:var(--parch);border-color:var(--parch-dim);transform:translateY(-2px)}
+.rank-tab .ico{font-family:'JetBrains Mono',monospace;font-size:1.1rem}
+.rank-tab.active{color:var(--ink);font-weight:700}
+.rank-tab.active[data-tab="compat"]{background:var(--spirit);border-color:var(--spirit)}
+.rank-tab.active[data-tab="work"]{background:var(--fire);border-color:var(--fire)}
+.rank-tab.active[data-tab="fortune"]{background:var(--earth);border-color:var(--earth)}
+.rank-intro{color:var(--parch-dim);font-size:.92rem;margin-bottom:2rem;max-width:54ch;line-height:1.7}
+.rank-intro .wk{color:var(--earth);font-family:'JetBrains Mono',monospace;font-size:.85rem}
+
+/* PERSPECTIVE SWITCHER */
+.perspective{display:flex;align-items:center;gap:.9rem;flex-wrap:wrap;margin-bottom:1.8rem;
+  background:var(--ink2);border:1px solid var(--line);border-radius:6px;padding:1rem 1.3rem}
+.perspective .pl{font-family:'JetBrains Mono',monospace;font-size:.65rem;letter-spacing:.2em;
+  text-transform:uppercase;color:var(--parch-dim);white-space:nowrap}
+.perspective select{flex:1;min-width:160px;background:var(--ink);border:1px solid var(--line);
+  color:var(--parch);padding:.6rem 1rem;border-radius:3px;font-family:'Zen Kaku Gothic New';
+  font-size:.9rem;cursor:pointer}
+.perspective select:focus{outline:none;border-color:var(--air)}
+.perspective .ptag{font-family:'JetBrains Mono',monospace;font-size:.65rem;padding:.35rem .8rem;
+  border-radius:2px;border:1px solid;white-space:nowrap;display:none}
+.perspective.active .ptag{display:inline-block}
+.perspective .pclear{background:none;border:1px solid var(--line);color:var(--parch-dim);
+  padding:.5rem 1rem;border-radius:3px;cursor:pointer;font-family:'JetBrains Mono',monospace;
+  font-size:.65rem;letter-spacing:.1em;text-transform:uppercase;transition:.2s;display:none}
+.perspective.active .pclear{display:inline-block}
+.perspective .pclear:hover{color:var(--parch);border-color:var(--parch-dim)}
+.rank-row.you-row::before{opacity:1;width:4px}
+.rank-vs{font-family:'Cormorant',serif;font-size:1rem;color:var(--parch-dim);font-style:italic;margin:0 .3rem}
+.rank-list{display:flex;flex-direction:column;gap:.8rem}
+.rank-row{display:flex;align-items:center;gap:1.2rem;background:var(--ink2);border:1px solid var(--line);
+  border-radius:6px;padding:1.1rem 1.4rem;cursor:pointer;transition:.3s;position:relative;overflow:hidden}
+.rank-row::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--rc,var(--parch-dim));opacity:.6}
+.rank-row:hover{transform:translateX(4px);border-color:var(--rc,var(--parch-dim))}
+.rank-num{font-family:'Cormorant',serif;font-size:2.4rem;font-weight:600;line-height:1;
+  width:3rem;text-align:center;flex-shrink:0;color:var(--rc,var(--parch))}
+.rank-num.gold{color:#ffd87a}.rank-num.silver{color:#d8d8e8}.rank-num.bronze{color:#e0a060}
+.rank-main{flex:1;min-width:0}
+.rank-names{font-family:'Zen Kaku Gothic New';font-weight:700;font-size:1.1rem;margin-bottom:.3rem;
+  display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}
+.rank-x{color:var(--spirit);font-family:'Cormorant',serif;font-style:italic;font-size:1.2rem}
+.rank-code{font-family:'JetBrains Mono',monospace;font-size:.68rem;color:var(--parch-dim);
+  line-height:1.5;word-break:break-word}
+.rank-sub{font-size:.82rem;color:var(--parch-dim);line-height:1.5}
+.rank-shared{display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.4rem}
+.rank-shared span{font-family:'JetBrains Mono',monospace;font-size:.6rem;padding:.2rem .55rem;
+  border:1px solid var(--line);border-radius:2px;color:var(--rc,var(--parch-dim))}
+.rank-score{text-align:right;flex-shrink:0}
+.rank-score .sv{font-family:'JetBrains Mono',monospace;font-size:1.4rem;font-weight:700;color:var(--rc,var(--parch))}
+.rank-score .sl{font-family:'JetBrains Mono',monospace;font-size:.55rem;letter-spacing:.2em;
+  text-transform:uppercase;color:var(--parch-dim);margin-top:.2rem}
+.rank-orbs{display:flex;gap:.3rem;flex-shrink:0}
+.rank-orb{width:13px;height:13px;border-radius:50%;box-shadow:0 0 10px var(--oc);background:var(--oc)}
+.fortune-bars{display:flex;gap:.5rem;margin-top:.5rem;flex-wrap:wrap}
+.fbar{display:flex;align-items:center;gap:.35rem;font-family:'JetBrains Mono',monospace;font-size:.6rem;color:var(--parch-dim)}
+.fbar .track{width:42px;height:4px;background:var(--line);border-radius:2px;overflow:hidden}
+.fbar .fill{height:100%;border-radius:2px}
+.bday-star{color:var(--earth);font-size:.7rem;font-family:'JetBrains Mono',monospace;
+  border:1px solid rgba(212,175,55,.3);padding:.2rem .5rem;border-radius:2px;white-space:nowrap}
+
+footer{position:relative;z-index:2;text-align:center;padding:4rem 2rem;border-top:1px solid var(--line);
+  font-family:'JetBrains Mono',monospace;font-size:.65rem;letter-spacing:.2em;
+  text-transform:uppercase;color:var(--parch-dim)}
+footer .inf{font-size:1.2rem;color:var(--spirit);margin:0 .3rem}
+
+@media(max-width:600px){
+  .codex{padding:4rem 1.2rem 6rem}
+  .modal-card{padding:2rem 1.5rem}
+  .modal-name{font-size:2rem}
+  .modal-grid{grid-template-columns:1fr}
+  .controls{position:static}
+}
+@media(prefers-reduced-motion:reduce){
+  *{animation-duration:.01ms!important;animation-iteration-count:1!important;
+    transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
+/* HAMBURGER NAV */
+.hamburger{position:fixed;top:1.5rem;right:1.5rem;z-index:90;width:46px;height:46px;
+  background:var(--ink2);border:1px solid var(--line);border-radius:4px;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
+  transition:.3s}
+.hamburger:hover{border-color:var(--parch-dim)}
+.hamburger span{display:block;width:20px;height:1.5px;background:var(--parch);
+  transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .35s}
+.hamburger.open span:nth-child(1){transform:translateY(6.5px) rotate(45deg)}
+.hamburger.open span:nth-child(2){opacity:0}
+.hamburger.open span:nth-child(3){transform:translateY(-6.5px) rotate(-45deg)}
+
+.navmenu{position:fixed;top:0;right:0;height:100vh;width:320px;max-width:85vw;z-index:95;
+  background:linear-gradient(180deg,var(--ink2),var(--ink));border-left:1px solid var(--line);
+  padding:6rem 1.5rem 2rem;display:flex;flex-direction:column;gap:.6rem;
+  transform:translateX(100%);transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+.navmenu.open{transform:translateX(0)}
+.nav-link{display:flex;align-items:center;gap:1rem;padding:1.1rem 1.2rem;border-radius:4px;
+  border:1px solid var(--line);text-decoration:none;color:var(--parch);transition:.25s;
+  background:var(--ink2)}
+.nav-link:hover{border-color:var(--air);transform:translateX(-4px)}
+.nav-link.active{border-color:var(--spirit);background:rgba(255,94,156,.06)}
+.nav-link.active .nav-ico{color:var(--spirit)}
+.nav-ico{font-family:'Cormorant',serif;font-size:1.6rem;color:var(--parch-dim);width:1.6rem;
+  text-align:center;flex-shrink:0}
+.nav-text{font-family:'Zen Kaku Gothic New';font-weight:700;font-size:1rem;display:flex;
+  flex-direction:column;gap:.2rem}
+.nav-text small{font-family:'JetBrains Mono',monospace;font-weight:400;font-size:.65rem;
+  letter-spacing:.15em;color:var(--parch-dim)}
+.navmenu-overlay{position:fixed;inset:0;z-index:92;background:rgba(5,5,12,.6);
+  backdrop-filter:blur(4px);opacity:0;visibility:hidden;transition:opacity .4s,visibility .4s}
+.navmenu-overlay.open{opacity:1;visibility:visible}
+@media(max-width:600px){
+  .hamburger{top:1rem;right:1rem}
+}
+
+
+.modal{position:fixed;inset:0;z-index:100;display:none;align-items:center;justify-content:center;
+  padding:2rem;background:rgba(5,5,12,.85);backdrop-filter:blur(8px)}
+.modal.open{display:flex;animation:fadeUp .4s}
+.modal-card{position:relative;background:var(--ink2);border:1px solid var(--line);
+  border-radius:8px;max-width:540px;width:100%;padding:3rem;overflow:hidden}
+.modal-card::before{content:"";position:absolute;top:0;left:0;right:0;height:140px;
+  background:radial-gradient(ellipse at 50% 0%,var(--glow,var(--air)),transparent 70%);
+  opacity:.18;pointer-events:none}
+.modal-close{position:absolute;top:1.5rem;right:1.5rem;background:none;border:none;
+  color:var(--parch-dim);cursor:pointer;font-size:1.5rem;line-height:1;transition:.2s;z-index:2}
+.modal-close:hover{color:var(--parch);transform:rotate(90deg)}
+.modal-el{font-family:'JetBrains Mono',monospace;font-size:.65rem;letter-spacing:.3em;
+  text-transform:uppercase;color:var(--glow,var(--air));margin-bottom:1rem}
+.modal-name{font-family:'Cormorant',serif;font-size:2.8rem;font-weight:500;line-height:1;margin-bottom:.5rem}
+.modal-code{font-family:'JetBrains Mono',monospace;font-size:1rem;font-weight:500;
+  color:var(--glow,var(--air));margin:1.5rem 0;letter-spacing:.03em;line-height:1.6}
+.modal-role{font-size:1rem;line-height:1.7;color:var(--parch);margin-bottom:2rem}
+.modal-grid{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);
+  border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.modal-field{background:var(--ink2);padding:1rem 1.2rem}
+.modal-field .k{font-family:'JetBrains Mono',monospace;font-size:.6rem;letter-spacing:.2em;
+  text-transform:uppercase;color:var(--parch-dim);margin-bottom:.4rem}
+.modal-field .v{font-size:.95rem}
+
+/* 3D MAP */
+html,body{height:100%;overflow:hidden}
+#scene{position:fixed;inset:0;z-index:2;cursor:grab}
+#scene:active{cursor:grabbing}
+#scene canvas{display:block}
+
+.map-header{position:fixed;top:0;left:0;z-index:10;padding:1.6rem 2rem;pointer-events:none;max-width:min(90vw,520px)}
+.map-eyebrow{font-family:'JetBrains Mono',monospace;font-size:.62rem;letter-spacing:.4em;
+  text-transform:uppercase;color:var(--parch-dim);margin-bottom:.7rem}
+.map-title{font-family:'Cormorant',serif;font-weight:500;font-size:clamp(2rem,5vw,3.4rem);
+  line-height:1;letter-spacing:-.02em}
+.map-title .jp{font-family:'Zen Kaku Gothic New';font-weight:500;
+  font-size:clamp(.85rem,2vw,1.1rem);letter-spacing:.25em;color:var(--parch-dim);
+  display:block;margin-top:.55rem}
+.map-sub{font-family:'Cormorant',serif;font-style:italic;font-size:.95rem;
+  color:var(--parch-dim);margin-top:.9rem;line-height:1.5}
+
+/* legend */
+.legend{position:fixed;bottom:1.5rem;left:1.5rem;z-index:10;display:flex;flex-direction:column;
+  gap:.55rem;background:rgba(16,16,31,.6);backdrop-filter:blur(10px);
+  border:1px solid var(--line);border-radius:8px;padding:1rem 1.2rem}
+.legend-title{font-family:'JetBrains Mono',monospace;font-size:.58rem;letter-spacing:.25em;
+  text-transform:uppercase;color:var(--parch-dim);margin-bottom:.2rem}
+.legend-row{display:flex;align-items:center;gap:.6rem;cursor:pointer;transition:.2s;opacity:.85}
+.legend-row:hover{opacity:1;transform:translateX(2px)}
+.legend-row.dim{opacity:.32}
+.legend-dot{width:11px;height:11px;border-radius:50%;flex-shrink:0;box-shadow:0 0 10px var(--lc)}
+.legend-label{font-family:'Zen Kaku Gothic New';font-size:.82rem}
+.legend-label small{font-family:'JetBrains Mono',monospace;color:var(--parch-dim);
+  font-size:.62rem;margin-left:.3rem}
+
+/* controls hint */
+.controls-hint{position:fixed;bottom:1.5rem;right:1.5rem;z-index:10;
+  font-family:'JetBrains Mono',monospace;font-size:.6rem;letter-spacing:.1em;
+  color:var(--parch-dim);text-align:right;line-height:2;
+  background:rgba(16,16,31,.5);backdrop-filter:blur(8px);
+  border:1px solid var(--line);border-radius:6px;padding:.7rem 1rem;pointer-events:none}
+.controls-hint b{color:var(--parch);font-weight:700}
+
+/* search box */
+.map-search{position:fixed;top:1.6rem;right:5.5rem;z-index:10;width:min(34vw,240px)}
+.map-search input{width:100%;background:rgba(16,16,31,.7);backdrop-filter:blur(10px);
+  border:1px solid var(--line);color:var(--parch);padding:.6rem 1rem;border-radius:4px;
+  font-family:'Zen Kaku Gothic New';font-size:.85rem}
+.map-search input:focus{outline:none;border-color:var(--air)}
+.map-search input::placeholder{color:var(--parch-dim)}
+.search-results{position:absolute;top:calc(100% + .4rem);left:0;right:0;
+  background:var(--ink2);border:1px solid var(--line);border-radius:6px;overflow:hidden;
+  max-height:240px;overflow-y:auto;display:none;box-shadow:0 12px 32px rgba(0,0,0,.5)}
+.search-results.open{display:block}
+.sr-item{padding:.55rem 1rem;cursor:pointer;font-family:'Zen Kaku Gothic New';font-size:.82rem;
+  border-bottom:1px solid var(--line);transition:.15s}
+.sr-item:last-child{border-bottom:none}
+.sr-item:hover,.sr-item.active{background:rgba(157,123,255,.14);color:var(--air)}
+.sr-item .sr-el{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:.5rem}
+
+/* hover tooltip */
+.tooltip{position:fixed;z-index:20;pointer-events:none;background:rgba(10,10,20,.92);
+  backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:5px;
+  padding:.5rem .8rem;font-family:'Zen Kaku Gothic New';font-size:.8rem;
+  opacity:0;transition:opacity .15s;white-space:nowrap;transform:translate(-50%,-130%)}
+.tooltip.show{opacity:1}
+.tooltip .tt-code{font-family:'JetBrains Mono',monospace;font-size:.62rem;
+  color:var(--parch-dim);margin-top:.2rem}
+
+/* loading */
+.map-loading{position:fixed;inset:0;z-index:40;background:var(--ink);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.5rem;
+  transition:opacity .8s,visibility .8s}
+.map-loading.gone{opacity:0;visibility:hidden}
+.map-loading .ld-orb{width:60px;height:60px;border-radius:50%;
+  background:radial-gradient(circle at 35% 35%,#9d7bff,#3dd5d0,transparent 70%);
+  animation:ldspin 1.6s ease-in-out infinite;filter:blur(2px)}
+@keyframes ldspin{0%,100%{transform:scale(.85) rotate(0deg);opacity:.7}50%{transform:scale(1.1) rotate(180deg);opacity:1}}
+.map-loading .ld-text{font-family:'JetBrains Mono',monospace;font-size:.7rem;
+  letter-spacing:.3em;text-transform:uppercase;color:var(--parch-dim)}
+
+@media(max-width:600px){
+  .map-search{right:4.5rem;width:38vw}
+  .controls-hint{display:none}
+  .legend{padding:.7rem .9rem;gap:.4rem;bottom:1rem;left:1rem}
+  .map-header{padding:1.1rem 1.3rem}
+}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<div class="void"><canvas id="nebula"></canvas></div>
+<svg class="grain"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="3"/></filter><rect width="100%" height="100%" filter="url(#n)"/></svg>
+
+<button class="hamburger" id="hamburger" aria-label="メニュー">
+  <span></span><span></span><span></span>
+</button>
+<nav class="navmenu" id="navmenu">
+  <a href="soul-codex.html" class="nav-link" data-page="codex">
+    <span class="nav-ico">∞</span>
+    <span class="nav-text">The Registry<small>魂コード図鑑</small></span>
+  </a>
+  <a href="soul-rankings-compat.html" class="nav-link" data-page="compat">
+    <span class="nav-ico">♡</span>
+    <span class="nav-text">相性<small>Resonant Harmony</small></span>
+  </a>
+  <a href="soul-rankings-work.html" class="nav-link" data-page="work">
+    <span class="nav-ico">⚒</span>
+    <span class="nav-text">ビジネス、チーム<small>Driven to Succeed</small></span>
+  </a>
+  <a href="soul-rankings-fortune.html" class="nav-link" data-page="fortune">
+    <span class="nav-ico">✦</span>
+    <span class="nav-text">今週の運勢<small>Weekly Fortune</small></span>
+  </a>
+  <a href="soul-map-3d.html" class="nav-link active" data-page="map3d">
+    <span class="nav-ico">◈</span>
+    <span class="nav-text">3D相関図<small>Soul Nexus 3D</small></span>
+  </a>
+  <a href="soul-registration.html" class="nav-link" data-page="registration">
+    <span class="nav-ico">✎</span>
+    <span class="nav-text">魂の登録<small>New Soul Entry</small></span>
+  </a>
+</nav>
+<div class="navmenu-overlay" id="navmenu-overlay"></div>
+
+<div id="scene"></div>
+
+<header class="map-header">
+  <div class="map-eyebrow">Soul Code Codex ∞ · 構造リーディング</div>
+  <h1 class="map-title">Soul Nexus<span class="jp">魂の3次元相関図</span></h1>
+  <p class="map-sub">164の魂が、共鳴語とエレメントの引力で結ばれる星座。ドラッグで回転し、近づいて魂に触れよ。</p>
+</header>
+
+<div class="map-search">
+  <input type="text" id="map-search-input" placeholder="魂を検索して光らせる…" autocomplete="off">
+  <div class="search-results" id="search-results"></div>
+</div>
+
+<div class="legend" id="legend">
+  <div class="legend-title">Elements / エレメント</div>
+</div>
+
+<div class="controls-hint">
+  <div><b>ドラッグ</b> 回転</div>
+  <div><b>ホイール</b> ズーム</div>
+  <div><b>クリック</b> 詳細</div>
+</div>
+
+<div class="tooltip" id="tooltip"></div>
+
+<div class="modal" id="modal">
+  <div class="modal-card" id="modal-card"></div>
+</div>
+
+<div class="map-loading" id="map-loading">
+  <div class="ld-orb"></div>
+  <div class="ld-text">Weaving the Nexus…</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const GRAPH = {"nodes": [{"name": "ああい", "element": "water", "code": "AQUA–ECHO–EXPANSIO ∞", "role": "共鳴を広げて人の可能性を開く拡張者", "deg": 3}, {"name": "カツマタ ミカ", "element": "water", "code": "LUNA–VITA–SYNTHESIS ∞", "role": "感性と生活感覚を結びつける統合者", "deg": 4}, {"name": "ふみ", "element": "water", "code": "AQUA–SYNTH–CLARITAS ∞", "role": "感情を整理し、必要な形へ整える調整役", "deg": 1}, {"name": "だいちくん", "element": "earth", "code": "TERRA–RUNA–FORGE ∞", "role": "素直な推進力で現実を前へ動かす鍛錬者", "deg": 5}, {"name": "くどう まりこ", "element": "spirit", "code": "ROSA–CORDIS–BALANCE ∞", "role": "優しさと現実感覚を両立する関係調律者", "deg": 10}, {"name": "アリサちゃん", "element": "spirit", "code": "LILIA–AURA–CHARIS ∞", "role": "やわらかな魅力で場を明るくする感応者", "deg": 6}, {"name": "いっぺいさん", "element": "air", "code": "ARCUS–MENTIS–PIONEER ∞", "role": "発想を橋にして未知をつなぐ先導者", "deg": 4}, {"name": "けんたろう", "element": "earth", "code": "TERRA–ANCHOR–GUIDE ∞", "role": "落ち着いた視点で全体を支える案内役", "deg": 2}, {"name": "近藤 英之", "element": "spirit", "code": "BALANZA–LEX–INFINITUS ∞", "role": "", "deg": 1}, {"name": "神崎 亜耶", "element": "air", "code": "VENTUS–MUTATIO–INFINITA ∞", "role": "", "deg": 3}, {"name": "竹内 ほのか", "element": "air", "code": "AER–INCEPTIO–LUMEN ∞", "role": "新しい流れを起こし、停滞を動かす起点者", "deg": 4}, {"name": "哲也さん", "element": "fire", "code": "SOL–ARC–MAESTRO ∞", "role": "経験知を束ね、場の流れを整える中核調律者", "deg": 5}, {"name": "サキちゃん", "element": "air", "code": "STELLA–AURORA–INFINITA ∞", "role": "", "deg": 9}, {"name": "りょうくん", "element": "water", "code": "AQUA–MOTUS–INFINITUS ∞", "role": "", "deg": 3}, {"name": "天野 寿紀", "element": "water", "code": "NOX–FONS–INTUITUS ∞", "role": "深層感覚から本音をすくい上げる洞察者", "deg": 10}, {"name": "たかだ みずき", "element": "water", "code": "AQUA–ECHO–EXPANSIO ∞", "role": "共鳴を広げて人の可能性を開く拡張者", "deg": 3}, {"name": "つじ あさこ", "element": "water", "code": "LUNA–GRACE–VISION ∞", "role": "静かな優美さで未来像を照らす観測者", "deg": 10}, {"name": "カズさん", "element": "earth", "code": "REGIS–FLOW–BALANCE ∞", "role": "強さと柔軟さを両立して流れを治める人", "deg": 7}, {"name": "ハルナちゃん（ウメズ）", "element": "water", "code": "AQUA–CORDIS–INFINITA ∞", "role": "", "deg": 11}, {"name": "はるか（星野友）", "element": "spirit", "code": "LILIA–LINK–SOFTEN ∞", "role": "やわらかな空気で縁をつなぐ緩衝役", "deg": 6}, {"name": "ゆずっこ", "element": "water", "code": "LUNA–HEARTH–SERENA ∞", "role": "安心の空気を保ち、人を受け止める包容者", "deg": 3}, {"name": "あつし（いしかわ）", "element": "fire", "code": "IGNIS–DIRECTIO–VERITAS ∞", "role": "熱量を前進力へ変える突破型の推進者", "deg": 4}, {"name": "げん", "element": "air", "code": "STELLA–MOTUS–INFINITA ∞", "role": "", "deg": 6}, {"name": "けいてん", "element": "spirit", "code": "ORBITA–LUX–RESONA ∞", "role": "独自の感性で場に新しい視点を差し込む変換者", "deg": 6}, {"name": "（女性・大阪）", "element": "spirit", "code": "VITA–ECHO–SYNTHESIS ∞", "role": "", "deg": 6}, {"name": "こっちゃん", "element": "air", "code": "LUMINA–CORDIS–INFINITA ∞", "role": "", "deg": 12}, {"name": "あきさん", "element": "water", "code": "NOX–WISDOM–CARE ∞", "role": "深い洞察で人を支える静かな保護者", "deg": 9}, {"name": "おおにし まさし", "element": "earth", "code": "CRYSTAL–ORDER–SCOPE ∞", "role": "複雑さを整理し、見通しを与える設計者", "deg": 4}, {"name": "近藤 紗良", "element": "spirit", "code": "HARMONIA–VENUS–INFINITA ∞", "role": "", "deg": 7}, {"name": "すずき みお", "element": "air", "code": "LUMINA–FONS–INFINITA ∞", "role": "", "deg": 8}, {"name": "森 あずさ", "element": "air", "code": "VISION–STRUCTURA–INFINITA ∞", "role": "", "deg": 4}, {"name": "ショウゴさん", "element": "fire", "code": "IGNIS–PULSE–ACTION ∞", "role": "瞬発力で停滞を破り、行動を起動する実行者", "deg": 1}, {"name": "近藤 ゆめ", "element": "water", "code": "LUNA–SENSUS–INFINITA ∞", "role": "", "deg": 3}, {"name": "ぐみ", "element": "spirit", "code": "FLORA–NECTAR–HARMONIA ∞", "role": "柔らかな感性で人の縁を育てる調和者", "deg": 6}, {"name": "たかはし じゅんこ", "element": "earth", "code": "TERRA–HARMONIA–INFINITA ∞", "role": "", "deg": 5}, {"name": "ゆいさん", "element": "spirit", "code": "ROSA–WAVE–EMPATHIA ∞", "role": "柔らかい共感で場の緊張をほどく調和者", "deg": 3}, {"name": "湊川 誠隆", "element": "earth", "code": "TERRA–AXIS–FORGE ∞", "role": "地に足のついた実行で基盤を鍛える柱役", "deg": 8}, {"name": "手塚 しょうま", "element": "fire", "code": "THUNDER–SHIFT–LOGOS ∞", "role": "強い転換力で流れを変える改革推進者", "deg": 3}, {"name": "ぎんじ", "element": "fire", "code": "THUNDER–CORE–SHIFT ∞", "role": "強い芯で停滞を破る転換推進者", "deg": 4}, {"name": "さかのうえ せいた", "element": "earth", "code": "ORIGO–FLOW–MIND ∞", "role": "発端を作り、企画を前へ進める起点者", "deg": 5}, {"name": "けいさん（えびちゃん友）", "element": "spirit", "code": "CANTUS–LINK–GRACE ∞", "role": "言葉と空気感で人を自然につなぐ橋渡し役", "deg": 11}, {"name": "みなみさん（コートヤード）", "element": "spirit", "code": "VENUS–GRACE–PORTAL ∞", "role": "人との距離を自然に縮める縁の入口役", "deg": 8}, {"name": "フミちゃん", "element": "water", "code": "LUNA–GRATIA–MELODY ∞", "role": "人の気持ちを和らげ、関係を滑らかにする共感者", "deg": 1}, {"name": "ましゅーさん", "element": "spirit", "code": "SIGNA–SILENTIUM–NEXUS ∞", "role": "言葉少なく要点をつなぐ無駄のない連結者", "deg": 1}, {"name": "永井 怜", "element": "fire", "code": "IGNIS–CORDIS–INFINITUS ∞", "role": "", "deg": 9}, {"name": "いくや", "element": "fire", "code": "SOL–VECTOR–ASCENT ∞", "role": "目標へ向けて推進力を一点集中させる前進者", "deg": 6}, {"name": "たなべ しおり", "element": "earth", "code": "TERRA–ORDER–VISION ∞", "role": "実務と先読みで基盤を安定させる設計者", "deg": 6}, {"name": "ナツミ", "element": "spirit", "code": "ROSA–AURA–SPARK ∞", "role": "明るい感性で周囲を軽くする起動者", "deg": 3}, {"name": "まことさん", "element": "earth", "code": "TERRA–STEADY–PILLAR ∞", "role": "落ち着いた強さで場を支える柱役", "deg": 1}, {"name": "パリサ", "element": "spirit", "code": "VENUS–MIRROR–CHARIS ∞", "role": "魅力と感受性で人の心を映し出す人", "deg": 6}, {"name": "大谷 まい", "element": "spirit", "code": "ROSA–FLOW–SENSE ∞", "role": "やわらかな流れで場を和ませる調和者", "deg": 4}, {"name": "ゆうたろう", "element": "fire", "code": "SOL–VOICE–RALLY ∞", "role": "前向きな勢いで周囲をまとめる人", "deg": 1}, {"name": "優介", "element": "air", "code": "ARC–DRIVE–INSIGHT ∞", "role": "動きながら要点を掴む前進観測者", "deg": 7}, {"name": "yuji", "element": "fire", "code": "SOL–TRACK–PIONEER ∞", "role": "一直線の行動で道筋を作る開拓者", "deg": 7}, {"name": "ハルキ", "element": "fire", "code": "SOL–EDGE–ASCENT ∞", "role": "前へ出る力で状況を押し進める挑戦者", "deg": 1}, {"name": "あおいよう", "element": "air", "code": "LUX–CHANT–BLOSSOM ∞", "role": "明るい表現で場をほぐす華やぎ役", "deg": 3}, {"name": "しょうへい", "element": "fire", "code": "SOL–CRAFT–AHEAD ∞", "role": "手を動かしながら前へ道を作る人", "deg": 1}, {"name": "あやか（みっつ友）", "element": "spirit", "code": "VITA–SPARK–MOTUS ∞", "role": "生命感で周囲を動かす軽やかな起動者", "deg": 7}, {"name": "白井 たまお", "element": "spirit", "code": "ROSA–TIDE–SENSUS ∞", "role": "細やかな感受で空気を整える人", "deg": 3}, {"name": "上田 麗美", "element": "water", "code": "LUNA–GRACE–HORIZON ∞", "role": "やわらかな感性で先の景色を照らす人", "deg": 6}, {"name": "栗原 崇", "element": "air", "code": "ARCUS–MENTIS–PIONEER ∞", "role": "発想を橋にして未知をつなぐ先導者", "deg": 4}, {"name": "あい（母音）", "element": "water", "code": "AQUA–VOWEL–MOTION ∞", "role": "やわらかな流れで感情を動かす人", "deg": 1}, {"name": "伊藤 智弘", "element": "fire", "code": "SOL–FRAME–MAKER ∞", "role": "物事の輪郭を定め、前進しやすくする設計者", "deg": 1}, {"name": "杏一（きょういち）", "element": "air", "code": "ARC–SEED–VISION ∞", "role": "静かな始動力で未来の芽を育てる人", "deg": 10}, {"name": "光世", "element": "fire", "code": "SOL–GRACE–PULSE ∞", "role": "明るい存在感で場の拍を整える人", "deg": 7}, {"name": "いちか", "element": "spirit", "code": "ROSA–SEED–MELODY ∞", "role": "小さな喜びを育て、場にやさしさを広げる人", "deg": 2}, {"name": "哲さん", "element": "water", "code": "NOX–FORGE–AXIS ∞", "role": "静かな圧で全体の軸を保つ人", "deg": 17}, {"name": "石井スーラ ケイタ", "element": "air", "code": "ARC–SOUND–SCOUT ∞", "role": "独自の感性で先の気配を拾う探索者", "deg": 5}, {"name": "ゆうすけ（大槻友）", "element": "fire", "code": "SOL–LINK–FORGE ∞", "role": "前向きな勢いで縁を形にする人", "deg": 13}, {"name": "りな", "element": "spirit", "code": "ROSA–FLARE–CHARIS ∞", "role": "明るい存在感で周囲を軽く照らす人", "deg": 3}, {"name": "しのざき みつる", "element": "earth", "code": "TERRA–SCOPE–INSIGHT ∞", "role": "現実感覚で要点を捉える見立て役", "deg": 3}, {"name": "のぶき", "element": "water", "code": "NOX–AXIS–VERITAS ∞", "role": "静かな芯で本質を見抜く観測者", "deg": 16}, {"name": "かなえ（つかさ友）", "element": "spirit", "code": "SONUS–ARC–GUIDE ∞", "role": "響きの奥にある意図を読み導く案内役", "deg": 6}, {"name": "riku（アリサ友）", "element": "spirit", "code": "NOVA–RHYTHM–LINK ∞", "role": "軽やかな波長で新しいつながりを生む人", "deg": 8}, {"name": "さとう やまと", "element": "fire", "code": "SOL–VECTOR–FORGE ∞", "role": "意志の向きを定めて前進を鍛える鍛造者", "deg": 10}, {"name": "りょうた", "element": "fire", "code": "IGNIS–TRACK–FORGE ∞", "role": "前進の熱量で流れを切り開く人", "deg": 9}, {"name": "東田さん", "element": "earth", "code": "TERRA–LOGOS–PIVOT ∞", "role": "論点を整理し、場を安定させる支点役", "deg": 3}, {"name": "tom", "element": "water", "code": "NOX–CALM–VECTOR ∞", "role": "静かな落ち着きで流れを定める人", "deg": 14}, {"name": "長谷川 るみ", "element": "spirit", "code": "ROSA–HEARTH–BALANCE ∞", "role": "穏やかな安心感で場の温度を整える人", "deg": 5}, {"name": "みさき", "element": "spirit", "code": "ROSA–CORE–EMPATHIA ∞", "role": "相手の本音をやわらかく受け取る共感者", "deg": 4}, {"name": "ポインティ（ひでたけ）", "element": "air", "code": "ARCUS–VOICE–PIONEER ∞", "role": "独自の表現で人の視点を動かす先導者", "deg": 4}, {"name": "じゅんさん（つかさ友）", "element": "spirit", "code": "FOCUS–IGNIS–CREATIO ∞", "role": "集中と熱量で形にする実装型クリエイター", "deg": 1}, {"name": "ゆういち（弁護士）", "element": "spirit", "code": "LEX–BALANCE–GUARD ∞", "role": "理性と均衡で全体を守る調停者", "deg": 5}, {"name": "みちこさん（大槻友）", "element": "air", "code": "LUMINA–CURA–SYNTHESIS ∞", "role": "光を差し込み、混乱を整える統合者", "deg": 9}, {"name": "裕彦", "element": "fire", "code": "IGNIS–TRACK–CORE ∞", "role": "まっすぐな推進力で核を前へ運ぶ人", "deg": 6}, {"name": "みっちゃん ミチシゲ", "element": "water", "code": "NOX–FONS–INTUITUS ∞", "role": "深層感覚から本音をすくい上げる洞察者", "deg": 10}, {"name": "しおり", "element": "water", "code": "LUNA–ORDER–THREAD ∞", "role": "細部を丁寧につなぎ整える人", "deg": 5}, {"name": "まりこ", "element": "water", "code": "NOX–MATER–WISDOM ∞", "role": "深い経験で人を見守る静かな支柱", "deg": 10}, {"name": "せき かなこ", "element": "water", "code": "LUNA–THREAD–BALANCE ∞", "role": "細やかな配慮で人間関係を整える人", "deg": 7}, {"name": "つかさ", "element": "earth", "code": "TERRA–BUILD–RESONA ∞", "role": "現実感覚で基盤を築く実務型の調律者", "deg": 3}, {"name": "実玖子（みくこ）", "element": "spirit", "code": "ROSA–VEIL–DEPTH ∞", "role": "静かな奥行きで感情の深さを支える人", "deg": 1}, {"name": "はやと", "element": "fire", "code": "IGNIS–VECTOR–DRIVE ∞", "role": "前進の圧で場を動かす推進者", "deg": 6}, {"name": "大槻 まさゆき", "element": "earth", "code": "TERRA–PIVOT–FORCE ∞", "role": "地に足のついた圧で流れを支える人", "deg": 2}, {"name": "きょうすけ", "element": "air", "code": "ARC–STEP–GUIDE ∞", "role": "一歩ずつ道を整えて前へ導く人", "deg": 6}, {"name": "ななみ", "element": "water", "code": "LUNA–CHARIS–BLOOM ∞", "role": "やさしい感受で人の魅力を咲かせる人", "deg": 4}, {"name": "ゆか（東田さん友）", "element": "water", "code": "LUNA–LINK–SENSUS ∞", "role": "繊細な感受で関係の温度を読む人", "deg": 7}, {"name": "さかがみ すい", "element": "water", "code": "AQUA–MIRROR–SHIFT ∞", "role": "変化の兆しを先に受け取り流れを変える人", "deg": 3}, {"name": "テヨン", "element": "water", "code": "NOX–PRISM–CALM ∞", "role": "静かな視点で物事を澄ませる人", "deg": 9}, {"name": "えり", "element": "water", "code": "LUNA–THREAD–SENSE ∞", "role": "細やかな感受で関係の糸を整える人", "deg": 4}, {"name": "ゆうのすけ", "element": "fire", "code": "SOL–TRACK–JOY ∞", "role": "前向きな勢いで場に活気をもたらす人", "deg": 4}, {"name": "おおの あみ", "element": "spirit", "code": "ROSA–ORBIT–EMPATHIA ∞", "role": "やわらかな共感で場の軌道を整える人", "deg": 2}, {"name": "しおり（山崎友）", "element": "spirit", "code": "ROSA–LINK–TENDER ∞", "role": "やわらかな縁を育てるつなぎ役", "deg": 5}, {"name": "はるか", "element": "spirit", "code": "ROSA–HORIZON–GRACE ∞", "role": "穏やかな視点で先の景色を照らす人", "deg": 6}, {"name": "あおい", "element": "water", "code": "LUNA–BLOOM–SOFT ∞", "role": "やわらかな感性で人の魅力を引き出す人", "deg": 1}, {"name": "ゆいと", "element": "fire", "code": "SOL–BLAZE–MOTION ∞", "role": "明るい勢いで場を前へ運ぶ人", "deg": 1}, {"name": "さかもと まさと", "element": "earth", "code": "TERRA–FLOW–PIVOT ∞", "role": "落ち着いた推進力で流れを安定させる人", "deg": 5}, {"name": "中山 ゆうすけ", "element": "earth", "code": "TERRA–SCOPE–STEADY ∞", "role": "落ち着いた視点で全体を安定させる人", "deg": 3}, {"name": "ゆりさん", "element": "spirit", "code": "ROSA–WAVE–SERENA ∞", "role": "穏やかな共鳴で場をやさしく整える人", "deg": 3}, {"name": "しゅんすけ", "element": "fire", "code": "IGNIS–RHYTHM–FORWARD ∞", "role": "軽快な拍で前進の流れを作る人", "deg": 2}, {"name": "小林 真紀", "element": "air", "code": "LUMINA–MATER–SERENA ∞", "role": "受容、安心感、育成、調和、静かな統率、感情の安定化、場の浄化、人を包む光", "deg": 9}, {"name": "龍太郎（Ryuくん）", "element": "spirit", "code": "RESONA–VECTOR–INFINITUS ∞", "role": "行動と実装の担い手", "deg": 7}, {"name": "宮永 智子（粥川）", "element": "spirit", "code": "CLARUS–AEQUA–INFINITA ∞", "role": "", "deg": 1}, {"name": "久堀 成洋", "element": "air", "code": "LUX–EXORDIUM–INFINITUS ∞", "role": "新しい流れの始点となり、人や物事に光の方向性を与える者", "deg": 3}, {"name": "八巻 永海", "element": "spirit", "code": "ANIMA–FLUMEN–SERENITAS ∞", "role": "心の流れを整える／安らぎの空気を広げる／調和を自然に保つ", "deg": 4}, {"name": "八巻 こころ", "element": "spirit", "code": "ANIMA–CORDIS–AURORA ∞", "role": "安心の空気を育てる／心のやさしさを広げる／調和を自然に保つ", "deg": 16}, {"name": "溝口 あい", "element": "air", "code": "VENTUS–CORDIS–INFINITA ∞", "role": "共鳴・拡散・つながり / コネクター / 風 / 拡張型 / 価値タイプ: 拡散・信頼", "deg": 9}, {"name": "塙 彩（栗原 彩）", "element": "air", "code": "AURORA–CORDIS–INFINITA ∞", "role": "", "deg": 11}, {"name": "浦谷 幸史", "element": "fire", "code": "IGNIS–FORTIS–INFINITUS ∞", "role": "", "deg": 4}, {"name": "上田 ふうか", "element": "air", "code": "LUMINA–AERIS–INFINITA ∞", "role": "", "deg": 6}, {"name": "ミト アサオ（水戸 麻生）", "element": "air", "code": "STELLA–AQUA–INFINITA ∞", "role": "", "deg": 8}, {"name": "孝喜", "element": "fire", "code": "FLUX–AXIS–INFINITUS ∞", "role": "", "deg": 5}, {"name": "篠原 航", "element": "fire", "code": "IGNIS–VIATOR–INFINITUS ∞", "role": "", "deg": 4}, {"name": "塚原 哲也", "element": "air", "code": "CAELUM–SAPIENTIA–INFINITUS ∞", "role": "", "deg": 2}, {"name": "大溝 俊充", "element": "fire", "code": "SOLIS–VERITAS–INFINITUS ∞", "role": "", "deg": 4}, {"name": "塙 和弥", "element": "spirit", "code": "ANIMA–HARMONIA–INFINITUS ∞", "role": "", "deg": 7}, {"name": "塙 陽和心", "element": "air", "code": "AURORA–NEXUS–INFINITA ∞", "role": "", "deg": 7}, {"name": "鴨志田 倫子", "element": "air", "code": "AURORA–MOTUS–INFINITA ∞", "role": "", "deg": 9}, {"name": "田里 麻衣子", "element": "earth", "code": "ORIGO–LUX–INFINITA ∞", "role": "", "deg": 5}, {"name": "千葉 七恵", "element": "water", "code": "LUNA–VERITAS–INFINITA ∞", "role": "", "deg": 5}, {"name": "榎本 佳那子", "element": "fire", "code": "SOL–VIA–INFINITA ∞", "role": "", "deg": 1}, {"name": "加治 真生子", "element": "fire", "code": "SOL–CUSTOS–INFINITA ∞", "role": "", "deg": 1}, {"name": "松本 梨沙", "element": "spirit", "code": "VITA–ECHO–SYNTHESIS ∞", "role": "", "deg": 6}, {"name": "星野 陽子", "element": "air", "code": "STELLA–LUMEN–INFINITA ∞", "role": "", "deg": 7}, {"name": "石古 葵", "element": "water", "code": "AQUA–AURORA–INFINITA ∞", "role": "", "deg": 11}, {"name": "池田 祐子", "element": "spirit", "code": "VERNAL–AEQUILIBRIUM–INFINITA ∞", "role": "", "deg": 1}, {"name": "五嶋 汐梨", "element": "water", "code": "NOX–TIDE–INFINITA ∞", "role": "", "deg": 10}, {"name": "井上 茂（サブ）", "element": "earth", "code": "CUSTOS–VERITAS–INFINITUS ∞", "role": "", "deg": 5}, {"name": "大沢 伸一", "element": "spirit", "code": "RESONA–VECTOR–INFINITUS ∞", "role": "", "deg": 7}, {"name": "今田 恵", "element": "fire", "code": "FLUX–LUMEN–INFINITA ∞", "role": "", "deg": 5}, {"name": "宮永 智子", "element": "spirit", "code": "CLARUS–AEQUA–INFINITA ∞", "role": "", "deg": 1}, {"name": "高野 祐介", "element": "air", "code": "VENTUS–MEDIATOR–INFINITUS ∞", "role": "", "deg": 3}, {"name": "田中 正基", "element": "earth", "code": "TERRA–AXIS–INFINITUS ∞", "role": "", "deg": 4}, {"name": "稲田 香奈子", "element": "water", "code": "NOX–ORIGO–INFINITA ∞", "role": "", "deg": 11}, {"name": "菊池 亜都美", "element": "water", "code": "AQUA–CIRCULUS–INFINITA ∞", "role": "", "deg": 5}, {"name": "渡邉 奈美子", "element": "spirit", "code": "SAPIENTIA–STABILIS–INFINITA ∞", "role": "", "deg": 1}, {"name": "近藤 礼奈", "element": "air", "code": "AER–LUMEN–INFINITA ∞", "role": "", "deg": 4}, {"name": "江夏 猛史", "element": "water", "code": "FLUMEN–IGNIS–INFINITUS ∞", "role": "", "deg": 4}, {"name": "鈴木 晶子", "element": "water", "code": "AQUA–ORIGINE–INFINITA ∞", "role": "", "deg": 5}, {"name": "江夏 さやか", "element": "earth", "code": "TERRA–ORDO–INFINITA ∞", "role": "", "deg": 1}, {"name": "渡邉 もも", "element": "spirit", "code": "FLORA–PULSUS–INFINITA ∞", "role": "", "deg": 2}, {"name": "森 あずさ", "element": "air", "code": "VISION–STRUCTURA–INFINITA ∞", "role": "", "deg": 4}, {"name": "中村 友哉", "element": "spirit", "code": "LIMEN–ORDO–INFINITUS ∞", "role": "", "deg": 1}, {"name": "神崎 亜耶", "element": "air", "code": "VENTUS–MUTATIO–INFINITA ∞", "role": "", "deg": 3}, {"name": "鈴木 涼香", "element": "air", "code": "LUMEN–PORTA–NOVA ∞", "role": "", "deg": 5}, {"name": "松村 真智子", "element": "spirit", "code": "MENTIS–AQUA–INFINITA ∞", "role": "", "deg": 7}, {"name": "しゅんすけ", "element": "fire", "code": "IGNIS–RHYTHM–FORWARD ∞", "role": "軽快な拍で前進の流れを作る人", "deg": 2}, {"name": "はるか", "element": "spirit", "code": "ROSA–HORIZON–GRACE ∞", "role": "穏やかな視点で先の景色を照らす人", "deg": 6}, {"name": "ゆうのすけ", "element": "fire", "code": "SOL–TRACK–JOY ∞", "role": "前向きな勢いで場に活気をもたらす人", "deg": 4}, {"name": "しおり（2人目）", "element": "spirit", "code": "AURA–THREAD–INFINITUS ∞", "role": "感性をつなぎ、繊細な流れを整える人", "deg": 5}, {"name": "江夏 才礎", "element": "spirit", "code": "AETHER–ORIGINIS–FORTIS ∞", "role": "始原の火を起こす／本質を感じ取る／未来の礎を築く", "deg": 1}, {"name": "重成 のと香", "element": "air", "code": "LUMINA–PRIMORDIA–SERENITAS ∞", "role": "本質を見失わず静かな光で周囲を整える／安心と秩序を育てる／感受性を調和の力に変える", "deg": 7}, {"name": "谷口 絢香", "element": "air", "code": "AURORA–VENUSTAS–HARMONIA ∞", "role": "美と調和で新しい空気をもたらす／場の乱れを整える／感性で心地よい流れを生む", "deg": 11}, {"name": "堀野辺 空", "element": "air", "code": "CAELUM–VIATOR–RESONANTIA ∞", "role": "広い視野で道を探る／響きで世界との接点を見出す／探求しながら自分の真実を見つける", "deg": 2}, {"name": "太田 麻美", "element": "air", "code": "LUMINA–FLORA–HARMONIA ∞", "role": "人や場の魅力をやさしく育てる／安心できる空気をつくる／調和へ導く", "deg": 12}], "edges": [{"s": 0, "t": 15, "w": 0.833}, {"s": 0, "t": 24, "w": 0.25}, {"s": 0, "t": 131, "w": 0.25}, {"s": 15, "t": 24, "w": 0.25}, {"s": 15, "t": 131, "w": 0.25}, {"s": 24, "t": 131, "w": 0.75}, {"s": 18, "t": 119, "w": 0.11}, {"s": 18, "t": 133, "w": 0.11}, {"s": 18, "t": 143, "w": 0.11}, {"s": 18, "t": 147, "w": 0.11}, {"s": 18, "t": 154, "w": 0.11}, {"s": 119, "t": 133, "w": 0.11}, {"s": 119, "t": 143, "w": 0.11}, {"s": 119, "t": 147, "w": 0.11}, {"s": 119, "t": 154, "w": 0.11}, {"s": 133, "t": 143, "w": 0.11}, {"s": 133, "t": 147, "w": 0.11}, {"s": 133, "t": 154, "w": 0.11}, {"s": 143, "t": 147, "w": 0.11}, {"s": 143, "t": 154, "w": 0.11}, {"s": 147, "t": 154, "w": 0.11}, {"s": 16, "t": 59, "w": 0.22}, {"s": 32, "t": 95, "w": 0.41}, {"s": 32, "t": 128, "w": 0.104}, {"s": 86, "t": 88, "w": 0.327}, {"s": 86, "t": 98, "w": 0.327}, {"s": 88, "t": 98, "w": 0.327}, {"s": 94, "t": 103, "w": 0.577}, {"s": 1, "t": 24, "w": 0.5}, {"s": 1, "t": 83, "w": 0.25}, {"s": 1, "t": 131, "w": 0.5}, {"s": 24, "t": 83, "w": 0.25}, {"s": 83, "t": 131, "w": 0.25}, {"s": 1, "t": 57, "w": 0.25}, {"s": 24, "t": 57, "w": 0.25}, {"s": 57, "t": 131, "w": 0.25}, {"s": 3, "t": 36, "w": 0.238}, {"s": 36, "t": 141, "w": 0.271}, {"s": 48, "t": 106, "w": 0.571}, {"s": 70, "t": 106, "w": 0.405}, {"s": 76, "t": 92, "w": 0.405}, {"s": 76, "t": 105, "w": 0.405}, {"s": 92, "t": 105, "w": 0.405}, {"s": 3, "t": 66, "w": 0.167}, {"s": 3, "t": 68, "w": 0.167}, {"s": 3, "t": 74, "w": 0.167}, {"s": 3, "t": 75, "w": 0.167}, {"s": 36, "t": 66, "w": 0.367}, {"s": 36, "t": 68, "w": 0.167}, {"s": 36, "t": 74, "w": 0.167}, {"s": 36, "t": 75, "w": 0.167}, {"s": 66, "t": 68, "w": 0.167}, {"s": 66, "t": 74, "w": 0.167}, {"s": 66, "t": 75, "w": 0.167}, {"s": 68, "t": 74, "w": 0.233}, {"s": 68, "t": 75, "w": 0.167}, {"s": 74, "t": 75, "w": 0.167}, {"s": 4, "t": 18, "w": 0.143}, {"s": 4, "t": 25, "w": 0.143}, {"s": 4, "t": 44, "w": 0.143}, {"s": 4, "t": 114, "w": 0.143}, {"s": 4, "t": 115, "w": 0.143}, {"s": 4, "t": 116, "w": 0.143}, {"s": 18, "t": 25, "w": 0.17}, {"s": 18, "t": 44, "w": 0.143}, {"s": 18, "t": 114, "w": 0.143}, {"s": 18, "t": 115, "w": 0.17}, {"s": 18, "t": 116, "w": 0.17}, {"s": 25, "t": 44, "w": 0.143}, {"s": 25, "t": 114, "w": 0.143}, {"s": 25, "t": 115, "w": 0.17}, {"s": 25, "t": 116, "w": 0.17}, {"s": 44, "t": 114, "w": 0.143}, {"s": 44, "t": 115, "w": 0.143}, {"s": 44, "t": 116, "w": 0.143}, {"s": 114, "t": 115, "w": 0.143}, {"s": 114, "t": 116, "w": 0.286}, {"s": 115, "t": 116, "w": 0.17}, {"s": 4, "t": 78, "w": 0.267}, {"s": 35, "t": 79, "w": 0.4}, {"s": 35, "t": 100, "w": 0.4}, {"s": 35, "t": 107, "w": 0.567}, {"s": 79, "t": 100, "w": 0.4}, {"s": 102, "t": 156, "w": 0.543}, {"s": 4, "t": 17, "w": 0.2}, {"s": 4, "t": 82, "w": 0.2}, {"s": 4, "t": 88, "w": 0.2}, {"s": 17, "t": 78, "w": 0.2}, {"s": 17, "t": 82, "w": 0.2}, {"s": 17, "t": 88, "w": 0.2}, {"s": 78, "t": 82, "w": 0.2}, {"s": 78, "t": 88, "w": 0.2}, {"s": 82, "t": 88, "w": 0.2}, {"s": 5, "t": 47, "w": 0.333}, {"s": 5, "t": 158, "w": 0.333}, {"s": 47, "t": 158, "w": 0.333}, {"s": 5, "t": 49, "w": 0.25}, {"s": 5, "t": 69, "w": 0.25}, {"s": 5, "t": 94, "w": 0.25}, {"s": 49, "t": 69, "w": 0.25}, {"s": 49, "t": 94, "w": 0.25}, {"s": 69, "t": 94, "w": 0.25}, {"s": 5, "t": 19, "w": 0.5}, {"s": 6, "t": 53, "w": 0.25}, {"s": 6, "t": 60, "w": 0.917}, {"s": 6, "t": 80, "w": 0.583}, {"s": 53, "t": 60, "w": 0.25}, {"s": 53, "t": 80, "w": 0.25}, {"s": 60, "t": 80, "w": 0.583}, {"s": 6, "t": 154, "w": 0.333}, {"s": 60, "t": 154, "w": 0.333}, {"s": 7, "t": 72, "w": 0.333}, {"s": 7, "t": 93, "w": 0.333}, {"s": 72, "t": 93, "w": 0.5}, {"s": 8, "t": 82, "w": 0.5}, {"s": 44, "t": 117, "w": 0.139}, {"s": 44, "t": 121, "w": 0.139}, {"s": 44, "t": 146, "w": 0.139}, {"s": 110, "t": 137, "w": 0.472}, {"s": 117, "t": 121, "w": 0.139}, {"s": 117, "t": 146, "w": 0.139}, {"s": 120, "t": 141, "w": 0.256}, {"s": 121, "t": 146, "w": 0.139}, {"s": 123, "t": 136, "w": 0.256}, {"s": 9, "t": 115, "w": 0.277}, {"s": 9, "t": 140, "w": 0.25}, {"s": 9, "t": 152, "w": 0.777}, {"s": 115, "t": 140, "w": 0.25}, {"s": 115, "t": 152, "w": 0.277}, {"s": 140, "t": 152, "w": 0.25}, {"s": 12, "t": 22, "w": 0.277}, {"s": 12, "t": 116, "w": 0.17}, {"s": 12, "t": 119, "w": 0.277}, {"s": 12, "t": 125, "w": 0.17}, {"s": 12, "t": 126, "w": 0.17}, {"s": 12, "t": 132, "w": 0.277}, {"s": 12, "t": 133, "w": 0.17}, {"s": 22, "t": 119, "w": 0.277}, {"s": 22, "t": 126, "w": 0.277}, {"s": 22, "t": 132, "w": 0.277}, {"s": 25, "t": 29, "w": 0.17}, {"s": 25, "t": 118, "w": 0.17}, {"s": 28, "t": 34, "w": 0.194}, {"s": 29, "t": 118, "w": 0.17}, {"s": 30, "t": 150, "w": 0.727}, {"s": 111, "t": 139, "w": 1.027}, {"s": 116, "t": 125, "w": 0.17}, {"s": 116, "t": 126, "w": 0.17}, {"s": 116, "t": 133, "w": 0.17}, {"s": 119, "t": 132, "w": 0.277}, {"s": 125, "t": 126, "w": 0.17}, {"s": 125, "t": 133, "w": 0.17}, {"s": 126, "t": 133, "w": 0.17}, {"s": 127, "t": 142, "w": 0.36}, {"s": 132, "t": 138, "w": 0.227}, {"s": 132, "t": 145, "w": 0.227}, {"s": 135, "t": 142, "w": 0.127}, {"s": 138, "t": 145, "w": 0.227}, {"s": 10, "t": 145, "w": 0.7}, {"s": 10, "t": 132, "w": 0.2}, {"s": 10, "t": 138, "w": 0.2}, {"s": 10, "t": 153, "w": 0.2}, {"s": 132, "t": 153, "w": 0.2}, {"s": 138, "t": 153, "w": 0.2}, {"s": 145, "t": 153, "w": 0.2}, {"s": 45, "t": 54, "w": 0.567}, {"s": 45, "t": 74, "w": 0.233}, {"s": 53, "t": 99, "w": 0.267}, {"s": 53, "t": 157, "w": 0.267}, {"s": 99, "t": 157, "w": 0.767}, {"s": 11, "t": 52, "w": 0.167}, {"s": 11, "t": 63, "w": 0.167}, {"s": 11, "t": 67, "w": 0.167}, {"s": 11, "t": 72, "w": 0.167}, {"s": 11, "t": 93, "w": 0.167}, {"s": 52, "t": 63, "w": 0.167}, {"s": 52, "t": 67, "w": 0.167}, {"s": 52, "t": 72, "w": 0.167}, {"s": 52, "t": 93, "w": 0.167}, {"s": 63, "t": 67, "w": 0.167}, {"s": 63, "t": 72, "w": 0.167}, {"s": 63, "t": 93, "w": 0.167}, {"s": 67, "t": 72, "w": 0.167}, {"s": 67, "t": 93, "w": 0.167}, {"s": 12, "t": 114, "w": 0.143}, {"s": 12, "t": 161, "w": 0.143}, {"s": 114, "t": 125, "w": 0.143}, {"s": 114, "t": 126, "w": 0.143}, {"s": 114, "t": 133, "w": 0.143}, {"s": 114, "t": 161, "w": 0.143}, {"s": 116, "t": 161, "w": 0.143}, {"s": 125, "t": 161, "w": 0.143}, {"s": 126, "t": 161, "w": 0.143}, {"s": 133, "t": 161, "w": 0.143}, {"s": 13, "t": 22, "w": 0.25}, {"s": 13, "t": 57, "w": 0.25}, {"s": 13, "t": 126, "w": 0.25}, {"s": 22, "t": 57, "w": 0.25}, {"s": 57, "t": 126, "w": 0.25}, {"s": 14, "t": 26, "w": 0.1}, {"s": 14, "t": 66, "w": 0.1}, {"s": 14, "t": 71, "w": 0.1}, {"s": 14, "t": 77, "w": 0.1}, {"s": 14, "t": 85, "w": 0.933}, {"s": 14, "t": 87, "w": 0.1}, {"s": 14, "t": 97, "w": 0.1}, {"s": 14, "t": 135, "w": 0.1}, {"s": 14, "t": 142, "w": 0.1}, {"s": 26, "t": 66, "w": 0.1}, {"s": 26, "t": 71, "w": 0.1}, {"s": 26, "t": 77, "w": 0.1}, {"s": 26, "t": 85, "w": 0.1}, {"s": 26, "t": 87, "w": 0.6}, {"s": 26, "t": 97, "w": 0.1}, {"s": 26, "t": 135, "w": 0.1}, {"s": 26, "t": 142, "w": 0.1}, {"s": 66, "t": 71, "w": 0.3}, {"s": 66, "t": 77, "w": 0.1}, {"s": 66, "t": 85, "w": 0.1}, {"s": 66, "t": 87, "w": 0.1}, {"s": 66, "t": 97, "w": 0.1}, {"s": 66, "t": 135, "w": 0.1}, {"s": 66, "t": 142, "w": 0.1}, {"s": 71, "t": 77, "w": 0.1}, {"s": 71, "t": 85, "w": 0.1}, {"s": 71, "t": 87, "w": 0.1}, {"s": 71, "t": 97, "w": 0.1}, {"s": 71, "t": 135, "w": 0.1}, {"s": 71, "t": 142, "w": 0.1}, {"s": 77, "t": 85, "w": 0.1}, {"s": 77, "t": 87, "w": 0.1}, {"s": 77, "t": 97, "w": 0.6}, {"s": 77, "t": 135, "w": 0.1}, {"s": 77, "t": 142, "w": 0.1}, {"s": 85, "t": 87, "w": 0.1}, {"s": 85, "t": 97, "w": 0.1}, {"s": 85, "t": 135, "w": 0.1}, {"s": 85, "t": 142, "w": 0.1}, {"s": 87, "t": 97, "w": 0.1}, {"s": 87, "t": 135, "w": 0.1}, {"s": 87, "t": 142, "w": 0.1}, {"s": 97, "t": 135, "w": 0.1}, {"s": 97, "t": 142, "w": 0.1}, {"s": 14, "t": 29, "w": 0.333}, {"s": 29, "t": 85, "w": 0.333}, {"s": 16, "t": 40, "w": 0.143}, {"s": 16, "t": 41, "w": 0.143}, {"s": 16, "t": 64, "w": 0.143}, {"s": 16, "t": 102, "w": 0.143}, {"s": 16, "t": 156, "w": 0.143}, {"s": 40, "t": 41, "w": 0.143}, {"s": 40, "t": 59, "w": 0.143}, {"s": 40, "t": 64, "w": 0.143}, {"s": 40, "t": 102, "w": 0.143}, {"s": 40, "t": 156, "w": 0.143}, {"s": 41, "t": 59, "w": 0.143}, {"s": 41, "t": 64, "w": 0.143}, {"s": 41, "t": 102, "w": 0.143}, {"s": 41, "t": 156, "w": 0.143}, {"s": 59, "t": 64, "w": 0.143}, {"s": 59, "t": 102, "w": 0.476}, {"s": 59, "t": 156, "w": 0.476}, {"s": 64, "t": 102, "w": 0.143}, {"s": 64, "t": 156, "w": 0.143}, {"s": 16, "t": 30, "w": 0.2}, {"s": 16, "t": 46, "w": 0.2}, {"s": 16, "t": 63, "w": 0.2}, {"s": 16, "t": 150, "w": 0.2}, {"s": 30, "t": 46, "w": 0.2}, {"s": 30, "t": 63, "w": 0.2}, {"s": 46, "t": 63, "w": 0.2}, {"s": 46, "t": 150, "w": 0.2}, {"s": 63, "t": 150, "w": 0.2}, {"s": 17, "t": 39, "w": 0.25}, {"s": 17, "t": 50, "w": 0.25}, {"s": 17, "t": 105, "w": 0.25}, {"s": 39, "t": 50, "w": 0.25}, {"s": 39, "t": 105, "w": 0.25}, {"s": 50, "t": 105, "w": 0.25}, {"s": 19, "t": 40, "w": 0.167}, {"s": 19, "t": 68, "w": 0.167}, {"s": 19, "t": 73, "w": 0.167}, {"s": 19, "t": 95, "w": 0.167}, {"s": 19, "t": 101, "w": 0.167}, {"s": 40, "t": 68, "w": 0.167}, {"s": 40, "t": 73, "w": 0.167}, {"s": 40, "t": 95, "w": 0.167}, {"s": 40, "t": 101, "w": 0.167}, {"s": 68, "t": 73, "w": 0.167}, {"s": 68, "t": 95, "w": 0.167}, {"s": 68, "t": 101, "w": 0.167}, {"s": 73, "t": 95, "w": 0.167}, {"s": 73, "t": 101, "w": 0.167}, {"s": 95, "t": 101, "w": 0.167}, {"s": 20, "t": 107, "w": 0.333}, {"s": 20, "t": 109, "w": 0.333}, {"s": 107, "t": 109, "w": 0.333}, {"s": 20, "t": 78, "w": 0.5}, {"s": 21, "t": 71, "w": 0.2}, {"s": 21, "t": 123, "w": 0.2}, {"s": 21, "t": 128, "w": 0.2}, {"s": 21, "t": 136, "w": 0.2}, {"s": 71, "t": 123, "w": 0.2}, {"s": 71, "t": 128, "w": 0.2}, {"s": 71, "t": 136, "w": 0.2}, {"s": 123, "t": 128, "w": 0.2}, {"s": 128, "t": 136, "w": 0.2}, {"s": 75, "t": 84, "w": 0.283}, {"s": 108, "t": 155, "w": 0.917}, {"s": 23, "t": 55, "w": 0.25}, {"s": 23, "t": 112, "w": 0.25}, {"s": 23, "t": 127, "w": 0.25}, {"s": 55, "t": 112, "w": 0.25}, {"s": 55, "t": 127, "w": 0.25}, {"s": 112, "t": 127, "w": 0.25}, {"s": 23, "t": 89, "w": 0.25}, {"s": 23, "t": 110, "w": 0.25}, {"s": 23, "t": 137, "w": 0.25}, {"s": 89, "t": 110, "w": 0.25}, {"s": 89, "t": 137, "w": 0.25}, {"s": 25, "t": 83, "w": 0.143}, {"s": 25, "t": 109, "w": 0.143}, {"s": 25, "t": 160, "w": 0.143}, {"s": 25, "t": 163, "w": 0.143}, {"s": 29, "t": 83, "w": 0.143}, {"s": 29, "t": 109, "w": 0.143}, {"s": 29, "t": 160, "w": 0.143}, {"s": 29, "t": 163, "w": 0.143}, {"s": 83, "t": 109, "w": 0.143}, {"s": 83, "t": 118, "w": 0.143}, {"s": 83, "t": 160, "w": 0.143}, {"s": 83, "t": 163, "w": 0.143}, {"s": 109, "t": 118, "w": 0.143}, {"s": 109, "t": 160, "w": 0.143}, {"s": 109, "t": 163, "w": 0.143}, {"s": 118, "t": 160, "w": 0.143}, {"s": 118, "t": 163, "w": 0.143}, {"s": 160, "t": 163, "w": 0.143}, {"s": 27, "t": 70, "w": 0.333}, {"s": 27, "t": 106, "w": 0.333}, {"s": 27, "t": 46, "w": 0.333}, {"s": 27, "t": 86, "w": 0.333}, {"s": 46, "t": 86, "w": 0.333}, {"s": 28, "t": 41, "w": 0.333}, {"s": 28, "t": 49, "w": 0.333}, {"s": 41, "t": 49, "w": 0.333}, {"s": 28, "t": 33, "w": 0.167}, {"s": 28, "t": 124, "w": 0.167}, {"s": 28, "t": 161, "w": 0.167}, {"s": 28, "t": 163, "w": 0.167}, {"s": 33, "t": 34, "w": 0.167}, {"s": 33, "t": 124, "w": 0.167}, {"s": 33, "t": 161, "w": 0.167}, {"s": 33, "t": 163, "w": 0.5}, {"s": 34, "t": 124, "w": 0.167}, {"s": 34, "t": 161, "w": 0.167}, {"s": 34, "t": 163, "w": 0.167}, {"s": 124, "t": 161, "w": 0.167}, {"s": 124, "t": 163, "w": 0.167}, {"s": 161, "t": 163, "w": 0.167}, {"s": 31, "t": 64, "w": 0.5}, {"s": 32, "t": 58, "w": 0.333}, {"s": 58, "t": 95, "w": 0.333}, {"s": 33, "t": 149, "w": 0.333}, {"s": 149, "t": 163, "w": 0.333}, {"s": 36, "t": 71, "w": 0.2}, {"s": 36, "t": 120, "w": 0.2}, {"s": 66, "t": 120, "w": 0.2}, {"s": 66, "t": 141, "w": 0.2}, {"s": 71, "t": 120, "w": 0.2}, {"s": 71, "t": 141, "w": 0.2}, {"s": 37, "t": 76, "w": 0.5}, {"s": 37, "t": 38, "w": 0.833}, {"s": 37, "t": 96, "w": 0.333}, {"s": 38, "t": 96, "w": 0.333}, {"s": 38, "t": 79, "w": 0.333}, {"s": 38, "t": 84, "w": 0.333}, {"s": 79, "t": 84, "w": 0.333}, {"s": 39, "t": 127, "w": 0.333}, {"s": 39, "t": 142, "w": 0.333}, {"s": 42, "t": 65, "w": 0.5}, {"s": 43, "t": 125, "w": 0.5}, {"s": 45, "t": 77, "w": 0.167}, {"s": 45, "t": 91, "w": 0.167}, {"s": 45, "t": 110, "w": 0.167}, {"s": 45, "t": 137, "w": 0.167}, {"s": 74, "t": 77, "w": 0.167}, {"s": 74, "t": 91, "w": 0.167}, {"s": 74, "t": 110, "w": 0.167}, {"s": 74, "t": 137, "w": 0.167}, {"s": 77, "t": 91, "w": 0.167}, {"s": 77, "t": 110, "w": 0.167}, {"s": 77, "t": 137, "w": 0.167}, {"s": 91, "t": 110, "w": 0.167}, {"s": 91, "t": 137, "w": 0.167}, {"s": 47, "t": 57, "w": 0.5}, {"s": 49, "t": 96, "w": 0.5}, {"s": 50, "t": 98, "w": 0.5}, {"s": 51, "t": 80, "w": 0.5}, {"s": 52, "t": 91, "w": 0.5}, {"s": 52, "t": 70, "w": 0.5}, {"s": 53, "t": 75, "w": 0.2}, {"s": 53, "t": 84, "w": 0.2}, {"s": 75, "t": 99, "w": 0.2}, {"s": 75, "t": 157, "w": 0.2}, {"s": 84, "t": 99, "w": 0.2}, {"s": 84, "t": 157, "w": 0.2}, {"s": 58, "t": 135, "w": 0.5}, {"s": 61, "t": 104, "w": 0.5}, {"s": 63, "t": 65, "w": 0.5}, {"s": 73, "t": 153, "w": 0.5}, {"s": 73, "t": 108, "w": 0.333}, {"s": 73, "t": 155, "w": 0.333}, {"s": 86, "t": 158, "w": 0.25}, {"s": 88, "t": 158, "w": 0.25}, {"s": 98, "t": 158, "w": 0.25}, {"s": 87, "t": 109, "w": 0.5}, {"s": 113, "t": 160, "w": 0.5}, {"s": 113, "t": 146, "w": 0.5}, {"s": 113, "t": 114, "w": 0.333}, {"s": 113, "t": 124, "w": 0.333}, {"s": 114, "t": 124, "w": 0.333}, {"s": 117, "t": 159, "w": 0.5}, {"s": 120, "t": 138, "w": 0.5}, {"s": 121, "t": 162, "w": 0.5}, {"s": 122, "t": 144, "w": 0.5}, {"s": 122, "t": 162, "w": 0.5}, {"s": 130, "t": 136, "w": 0.5}, {"s": 148, "t": 151, "w": 0.5}, {"s": 2, "t": 66, "w": 0.08}, {"s": 56, "t": 68, "w": 0.08}, {"s": 62, "t": 68, "w": 0.08}, {"s": 81, "t": 114, "w": 0.08}, {"s": 90, "t": 114, "w": 0.08}, {"s": 129, "t": 68, "w": 0.08}, {"s": 134, "t": 114, "w": 0.08}]};
+const elNames={fire:'火 Fire',water:'水 Water',earth:'地 Earth',air:'風 Air',spirit:'霊 Spirit'};
+const elColors={fire:'#ff6b4a',water:'#3dd5d0',earth:'#d4af37',air:'#9d7bff',spirit:'#ff5e9c'};
+function esc(s){return(s||'').replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]))}
+
+// ---- MODAL ----
+const modal=document.getElementById('modal'),mc=document.getElementById('modal-card');
+function openModal(s){
+  const c=elColors[s.element]||'#9a96a8';
+  mc.style.setProperty('--mc',c);
+  mc.innerHTML=`
+    <button class="modal-close" onclick="closeModal()">&times;</button>
+    <div class="modal-el" style="color:${c}">${s.element?elNames[s.element]:'未分類'}</div>
+    <div class="modal-name">${esc(s.name)||'—'}</div>
+    <div class="modal-code" style="color:${c}">${esc(s.code)||'魂コード未召喚'}</div>
+    <div class="modal-role">${esc(s.role)||''}</div>
+    <div style="font-family:'JetBrains Mono',monospace;font-size:.62rem;letter-spacing:.2em;
+      text-transform:uppercase;color:var(--parch-dim);border-top:1px solid var(--line);padding-top:1.2rem">
+      接続数 ${s.deg} · この魂と共鳴語でつながる魂の数</div>`;
+  modal.classList.add('open');
+}
+function closeModal(){modal.classList.remove('open')}
+modal.onclick=e=>{if(e.target===modal)closeModal()};
+addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
+
+// ============ THREE.JS 3D FORCE GRAPH ============
+const sceneEl=document.getElementById('scene');
+let W=innerWidth,H=innerHeight;
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+renderer.setSize(W,H);renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+sceneEl.appendChild(renderer.domElement);
+
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(60,W/H,1,4000);
+camera.position.set(0,0,820);
+
+// lights
+scene.add(new THREE.AmbientLight(0xffffff,0.85));
+const pl=new THREE.PointLight(0xffffff,0.6);pl.position.set(200,300,400);scene.add(pl);
+
+// ---- node init positions (sphere distribution) ----
+const N=GRAPH.nodes.length;
+const nodes=GRAPH.nodes.map((n,i)=>{
+  // fibonacci sphere
+  const phi=Math.acos(1-2*(i+0.5)/N);
+  const theta=Math.PI*(1+Math.sqrt(5))*(i+0.5);
+  const r=260+Math.random()*40;
+  return {...n, x:r*Math.sin(phi)*Math.cos(theta), y:r*Math.sin(phi)*Math.sin(theta),
+    z:r*Math.cos(phi), vx:0,vy:0,vz:0};
+});
+const edges=GRAPH.edges.map(e=>({s:nodes[e.s],t:nodes[e.t],w:e.w}));
+
+// ---- force simulation (run iterations then settle) ----
+function simulate(iter){
+  for(let it=0;it<iter;it++){
+    // repulsion (approximate, O(n^2) but n=164 ok for a few hundred iters)
+    for(let i=0;i<N;i++){
+      const a=nodes[i];
+      for(let j=i+1;j<N;j++){
+        const b=nodes[j];
+        let dx=a.x-b.x,dy=a.y-b.y,dz=a.z-b.z;
+        let d2=dx*dx+dy*dy+dz*dz+0.01;
+        let d=Math.sqrt(d2);
+        const rep=2600/d2;
+        const fx=dx/d*rep,fy=dy/d*rep,fz=dz/d*rep;
+        a.vx+=fx;a.vy+=fy;a.vz+=fz;
+        b.vx-=fx;b.vy-=fy;b.vz-=fz;
+      }
+    }
+    // spring attraction along edges
+    for(const e of edges){
+      let dx=e.t.x-e.s.x,dy=e.t.y-e.s.y,dz=e.t.z-e.s.z;
+      let d=Math.sqrt(dx*dx+dy*dy+dz*dz)+0.01;
+      const target=90;
+      const k=0.012*(d-target)*(0.5+e.w);
+      const fx=dx/d*k,fy=dy/d*k,fz=dz/d*k;
+      e.s.vx+=fx;e.s.vy+=fy;e.s.vz+=fz;
+      e.t.vx-=fx;e.t.vy-=fy;e.t.vz-=fz;
+    }
+    // centering + integrate
+    for(const n of nodes){
+      n.vx-=n.x*0.0016;n.vy-=n.y*0.0016;n.vz-=n.z*0.0016;
+      n.x+=n.vx;n.y+=n.vy;n.z+=n.vz;
+      n.vx*=0.82;n.vy*=0.82;n.vz*=0.82;
+    }
+  }
+}
+simulate(260);
+
+// ---- build meshes ----
+const nodeGroup=new THREE.Group();scene.add(nodeGroup);
+const sphereGeo=new THREE.SphereGeometry(1,16,16);
+const nodeMeshes=[];
+nodes.forEach((n,i)=>{
+  const col=new THREE.Color(elColors[n.element]||'#9a96a8');
+  const mat=new THREE.MeshBasicMaterial({color:col});
+  const m=new THREE.Mesh(sphereGeo,mat);
+  const size=4.2+Math.min(n.deg,18)*0.9;
+  m.scale.setScalar(size);
+  m.position.set(n.x,n.y,n.z);
+  m.userData={node:n,baseColor:col.clone(),size};
+  nodeGroup.add(m);
+  nodeMeshes.push(m);
+  // glow halo
+  const halo=new THREE.Mesh(sphereGeo,new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:0.14}));
+  halo.scale.setScalar(size*2.1);halo.position.copy(m.position);
+  halo.userData.isHalo=true;m.userData.halo=halo;
+  nodeGroup.add(halo);
+});
+
+// ---- edges as line segments ----
+const edgePos=[];const edgeCol=[];
+edges.forEach(e=>{
+  edgePos.push(e.s.x,e.s.y,e.s.z, e.t.x,e.t.y,e.t.z);
+  const ca=new THREE.Color(elColors[e.s.element]||'#888');
+  const cb=new THREE.Color(elColors[e.t.element]||'#888');
+  edgeCol.push(ca.r,ca.g,ca.b, cb.r,cb.g,cb.b);
+});
+const edgeGeo=new THREE.BufferGeometry();
+edgeGeo.setAttribute('position',new THREE.Float32BufferAttribute(edgePos,3));
+edgeGeo.setAttribute('color',new THREE.Float32BufferAttribute(edgeCol,3));
+const edgeMat=new THREE.LineBasicMaterial({vertexColors:true,transparent:true,opacity:0.22});
+const edgeLines=new THREE.LineSegments(edgeGeo,edgeMat);
+nodeGroup.add(edgeLines);
+
+// ---- custom orbit controls (drag rotate + wheel zoom) ----
+let rotX=0.2,rotY=0.1,autoRot=true;
+let dragging=false,lastX=0,lastY=0,velX=0,velY=0;
+let camDist=820;
+sceneEl.addEventListener('pointerdown',e=>{dragging=true;autoRot=false;lastX=e.clientX;lastY=e.clientY;velX=velY=0});
+addEventListener('pointermove',e=>{
+  if(dragging){
+    const dx=e.clientX-lastX,dy=e.clientY-lastY;
+    rotY+=dx*0.006;rotX+=dy*0.006;
+    velX=dx*0.006;velY=dy*0.006;
+    rotX=Math.max(-1.45,Math.min(1.45,rotX));
+    lastX=e.clientX;lastY=e.clientY;
+  }
+  // hover detection
+  handleHover(e.clientX,e.clientY);
+});
+addEventListener('pointerup',()=>{dragging=false});
+sceneEl.addEventListener('wheel',e=>{
+  e.preventDefault();
+  camDist*=(1+e.deltaY*0.0009);
+  camDist=Math.max(180,Math.min(1400,camDist));
+},{passive:false});
+
+// pinch zoom (touch)
+let pinchDist=null;
+sceneEl.addEventListener('touchmove',e=>{
+  if(e.touches.length===2){
+    const dx=e.touches[0].clientX-e.touches[1].clientX;
+    const dy=e.touches[0].clientY-e.touches[1].clientY;
+    const d=Math.hypot(dx,dy);
+    if(pinchDist!=null){camDist*=(1+(pinchDist-d)*0.004);camDist=Math.max(180,Math.min(1400,camDist));}
+    pinchDist=d;
+  }
+},{passive:true});
+sceneEl.addEventListener('touchend',()=>{pinchDist=null});
+
+// ---- raycaster for hover/click ----
+const raycaster=new THREE.Raycaster();
+const mouse=new THREE.Vector2();
+const tooltip=document.getElementById('tooltip');
+let hovered=null;
+function handleHover(cx,cy){
+  mouse.x=(cx/W)*2-1;mouse.y=-(cy/H)*2+1;
+  raycaster.setFromCamera(mouse,camera);
+  const hits=raycaster.intersectObjects(nodeMeshes);
+  if(hits.length){
+    const m=hits[0].object;
+    if(hovered!==m){hovered=m;}
+    const n=m.userData.node;
+    tooltip.innerHTML=`${esc(n.name)}<div class="tt-code">${esc(n.code)}</div>`;
+    tooltip.style.left=cx+'px';tooltip.style.top=cy+'px';
+    tooltip.classList.add('show');
+    sceneEl.style.cursor='pointer';
+  }else{
+    hovered=null;tooltip.classList.remove('show');
+    sceneEl.style.cursor=dragging?'grabbing':'grab';
+  }
+}
+sceneEl.addEventListener('click',e=>{
+  mouse.x=(e.clientX/W)*2-1;mouse.y=-(e.clientY/H)*2+1;
+  raycaster.setFromCamera(mouse,camera);
+  const hits=raycaster.intersectObjects(nodeMeshes);
+  if(hits.length){openModal(hits[0].object.userData.node);}
+});
+
+// ---- element filter (legend) ----
+const activeEls=new Set(Object.keys(elColors));
+const legend=document.getElementById('legend');
+Object.keys(elColors).forEach(el=>{
+  const count=nodes.filter(n=>n.element===el).length;
+  const row=document.createElement('div');
+  row.className='legend-row';row.dataset.el=el;
+  row.innerHTML=`<span class="legend-dot" style="--lc:${elColors[el]};background:${elColors[el]}"></span>
+    <span class="legend-label">${elNames[el]}<small>${count}</small></span>`;
+  row.onclick=()=>{
+    if(activeEls.has(el)){activeEls.delete(el);row.classList.add('dim');}
+    else{activeEls.add(el);row.classList.remove('dim');}
+    applyFilter();
+  };
+  legend.appendChild(row);
+});
+function applyFilter(){
+  nodeMeshes.forEach(m=>{
+    const on=activeEls.has(m.userData.node.element);
+    m.visible=on;m.userData.halo.visible=on&&m.userData.halo.userData.wantOn!==false;
+  });
+}
+
+// ---- search ----
+const searchInput=document.getElementById('map-search-input');
+const searchResults=document.getElementById('search-results');
+let highlightedMesh=null;
+function clearHighlight(){
+  if(highlightedMesh){
+    highlightedMesh.material.color.copy(highlightedMesh.userData.baseColor);
+    highlightedMesh.scale.setScalar(highlightedMesh.userData.size);
+    highlightedMesh=null;
+  }
+}
+function focusNode(mesh){
+  clearHighlight();
+  highlightedMesh=mesh;
+  mesh.material.color.set('#ffffff');
+  mesh.scale.setScalar(mesh.userData.size*1.8);
+  // rotate camera target toward node
+  const n=mesh.userData.node;
+  rotY=-Math.atan2(n.x,n.z);
+  rotX=Math.asin(Math.max(-1,Math.min(1,n.y/Math.sqrt(n.x*n.x+n.y*n.y+n.z*n.z))))*0.6;
+  autoRot=false;
+  camDist=320;
+}
+searchInput.addEventListener('input',e=>{
+  const q=e.target.value.trim().toLowerCase();
+  if(!q){searchResults.classList.remove('open');return;}
+  const matches=nodes.filter(n=>n.name.toLowerCase().includes(q)).slice(0,12);
+  if(!matches.length){searchResults.innerHTML='<div class="sr-item" style="color:var(--parch-dim);cursor:default">該当なし</div>';}
+  else{searchResults.innerHTML=matches.map(n=>`<div class="sr-item" data-name="${esc(n.name)}"><span class="sr-el" style="background:${elColors[n.element]}"></span>${esc(n.name)}</div>`).join('');}
+  searchResults.classList.add('open');
+});
+searchResults.addEventListener('mousedown',e=>{
+  const item=e.target.closest('.sr-item');if(!item||!item.dataset.name)return;
+  e.preventDefault();
+  const mesh=nodeMeshes.find(m=>m.userData.node.name===item.dataset.name);
+  if(mesh){focusNode(mesh);searchInput.value=item.dataset.name;searchResults.classList.remove('open');}
+});
+document.addEventListener('click',e=>{
+  if(!e.target.closest('.map-search'))searchResults.classList.remove('open');
+});
+
+// ---- render loop ----
+function animate(){
+  requestAnimationFrame(animate);
+  if(autoRot){rotY+=0.0013;}
+  else if(!dragging){rotY+=velX;rotX+=velY;velX*=0.94;velY*=0.94;
+    rotX=Math.max(-1.45,Math.min(1.45,rotX));
+    if(Math.abs(velX)<0.0002&&Math.abs(velY)<0.0002){velX=velY=0;}}
+  nodeGroup.rotation.y=rotY;
+  nodeGroup.rotation.x=rotX;
+  // camera dolly
+  camera.position.z+=(camDist-camera.position.z)*0.08;
+  // keep halos synced (positions fixed in group, so nothing needed)
+  renderer.render(scene,camera);
+}
+animate();
+
+addEventListener('resize',()=>{
+  W=innerWidth;H=innerHeight;
+  camera.aspect=W/H;camera.updateProjectionMatrix();
+  renderer.setSize(W,H);
+});
+
+// hide loading
+setTimeout(()=>document.getElementById('map-loading').classList.add('gone'),600);
+
+// ---- AMBIENT NEBULA ----
+const nb=document.getElementById('nebula'),nx=nb.getContext('2d');
+function initNebula(){nb.width=innerWidth;nb.height=innerHeight}
+initNebula();addEventListener('resize',initNebula);
+const blobs=[{x:.2,y:.3,c:'rgba(157,123,255,.06)',r:400},
+  {x:.8,y:.6,c:'rgba(255,94,156,.05)',r:450},
+  {x:.5,y:.9,c:'rgba(61,213,208,.04)',r:380}];
+let nt=0;
+function drawNebula(){
+  nx.clearRect(0,0,nb.width,nb.height);nt+=.002;
+  blobs.forEach((b,i)=>{
+    const x=(b.x+Math.sin(nt+i)*.05)*nb.width,y=(b.y+Math.cos(nt+i*1.3)*.05)*nb.height;
+    const g=nx.createRadialGradient(x,y,0,x,y,b.r);
+    g.addColorStop(0,b.c);g.addColorStop(1,'transparent');
+    nx.fillStyle=g;nx.fillRect(0,0,nb.width,nb.height);
+  });
+  requestAnimationFrame(drawNebula);
+}
+drawNebula();
+
+// ---- HAMBURGER NAV ----
+(function(){
+  const hb=document.getElementById('hamburger');
+  const menu=document.getElementById('navmenu');
+  const overlay=document.getElementById('navmenu-overlay');
+  function toggle(){
+    hb.classList.toggle('open');
+    menu.classList.toggle('open');
+    overlay.classList.toggle('open');
+  }
+  hb.addEventListener('click',toggle);
+  overlay.addEventListener('click',toggle);
+  addEventListener('keydown',e=>{if(e.key==='Escape'&&menu.classList.contains('open'))toggle()});
+})();
+
+</script>
+</body>
+</html>

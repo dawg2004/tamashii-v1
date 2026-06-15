@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>魂の星座 ∞ Soul Constellations</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#0a0a14;--ink2:#10101f;--parch:#ece6d8;--parch-dim:#9a96a8;
+  --fire:#ff6b4a;--water:#3dd5d0;--earth:#d4af37;--air:#9d7bff;--spirit:#ff5e9c;
+  --line:rgba(236,230,216,.1);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--ink);color:var(--parch);font-family:'Zen Kaku Gothic New',sans-serif;
+  overflow:hidden;height:100vh;width:100vw}
+::selection{background:var(--spirit);color:var(--ink)}
+
+.topbar{position:fixed;top:0;left:0;right:0;z-index:50;display:flex;justify-content:space-between;
+  align-items:center;padding:1.5rem 2rem;pointer-events:none}
+.topbar .brand{font-family:'Cormorant',serif;font-size:1.5rem;font-weight:500;pointer-events:auto}
+.topbar .brand span{font-family:'Zen Kaku Gothic New';font-size:.9rem;color:var(--parch-dim);margin-left:.6rem}
+.topbar .hint{font-family:'JetBrains Mono',monospace;font-size:.65rem;letter-spacing:.2em;
+  text-transform:uppercase;color:var(--parch-dim);pointer-events:auto}
+
+#stage{width:100vw;height:100vh;cursor:grab}
+#stage:active{cursor:grabbing}
+#stage svg{width:100%;height:100%;display:block}
+
+.edge{stroke-width:1.5;fill:none;opacity:0;transition:opacity .8s,stroke-width .3s}
+.edge.show{opacity:.35}
+.node{cursor:pointer}
+.node circle{transition:r .4s cubic-bezier(.2,.8,.2,1),fill .3s,stroke-width .3s,opacity .4s}
+.node text{font-family:'Zen Kaku Gothic New';fill:var(--parch);text-anchor:middle;
+  dominant-baseline:middle;pointer-events:none;user-select:none}
+.node .sub{font-family:'JetBrains Mono',monospace;fill:var(--parch-dim)}
+
+.core circle{filter:drop-shadow(0 0 30px rgba(157,123,255,.5))}
+.core text.t{font-family:'Cormorant',serif;font-size:34px;font-weight:500}
+.core text.s{font-family:'Zen Kaku Gothic New';font-size:13px;fill:var(--parch-dim);letter-spacing:.2em}
+
+.gnode text.gt{font-family:'Zen Kaku Gothic New';font-weight:700;font-size:18px}
+.gnode text.gc{font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:.15em}
+.gnode text.gn{font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700}
+
+.snode{opacity:0;transition:opacity .5s}
+.snode.show{opacity:1}
+.snode circle{filter:drop-shadow(0 0 6px var(--sc))}
+.snode text{font-size:11px;opacity:0;transition:opacity .25s}
+.snode:hover text{opacity:1}
+.snode:hover circle{transform:scale(1.4)}
+.snode circle{transition:transform .25s}
+
+.node.dim{opacity:.12}
+.node.dim circle,.node.dim text{transition:opacity .4s}
+
+/* detail panel */
+.panel{position:fixed;top:0;right:0;height:100vh;width:380px;max-width:90vw;z-index:60;
+  background:linear-gradient(180deg,var(--ink2),var(--ink));border-left:1px solid var(--line);
+  padding:5rem 2rem 2rem;transform:translateX(100%);transition:transform .5s cubic-bezier(.2,.8,.2,1);
+  overflow-y:auto}
+.panel.open{transform:translateX(0)}
+.panel-close{position:absolute;top:1.5rem;right:1.5rem;background:none;border:none;color:var(--parch-dim);
+  font-size:1.5rem;cursor:pointer;transition:.2s;line-height:1}
+.panel-close:hover{color:var(--parch);transform:rotate(90deg)}
+.panel-el{font-family:'JetBrains Mono',monospace;font-size:.65rem;letter-spacing:.3em;
+  text-transform:uppercase;margin-bottom:.8rem}
+.panel-name{font-family:'Cormorant',serif;font-size:2.4rem;font-weight:500;line-height:1;margin-bottom:1rem}
+.panel-code{font-family:'JetBrains Mono',monospace;font-size:.85rem;line-height:1.6;margin-bottom:1.5rem}
+.panel-role{font-size:.92rem;line-height:1.7;color:var(--parch-dim);margin-bottom:2rem}
+.panel-sec{font-family:'JetBrains Mono',monospace;font-size:.6rem;letter-spacing:.2em;
+  text-transform:uppercase;color:var(--parch-dim);margin-bottom:1rem;padding-top:1.5rem;
+  border-top:1px solid var(--line)}
+.panel-matched{display:flex;flex-wrap:wrap;gap:.5rem}
+.panel-matched span{font-family:'JetBrains Mono',monospace;font-size:.65rem;padding:.3rem .7rem;
+  border:1px solid var(--line);border-radius:2px;letter-spacing:.05em}
+
+/* group legend */
+.legend{position:fixed;bottom:0;left:0;right:0;z-index:50;display:flex;justify-content:center;
+  gap:.6rem;padding:1.5rem;flex-wrap:wrap;pointer-events:none}
+.legend button{pointer-events:auto;background:var(--ink2);border:1px solid var(--line);
+  color:var(--parch-dim);padding:.7rem 1.3rem;border-radius:3px;cursor:pointer;
+  font-family:'Zen Kaku Gothic New';font-size:.85rem;font-weight:500;transition:.25s;
+  display:flex;align-items:center;gap:.6rem}
+.legend button:hover{color:var(--parch);border-color:var(--parch-dim);transform:translateY(-2px)}
+.legend button.active{color:var(--ink);font-weight:700}
+.legend button .dot{width:9px;height:9px;border-radius:50%}
+.legend button .ct{font-family:'JetBrains Mono',monospace;font-size:.65rem;opacity:.7}
+
+.intro{position:fixed;inset:0;z-index:70;background:var(--ink);display:flex;flex-direction:column;
+  align-items:center;justify-content:center;text-align:center;padding:2rem;
+  transition:opacity 1s,visibility 1s}
+.intro.gone{opacity:0;visibility:hidden}
+.intro h1{font-family:'Cormorant',serif;font-size:clamp(2.5rem,8vw,6rem);font-weight:500;line-height:1;
+  margin-bottom:1rem}
+.intro .jp{font-family:'Zen Kaku Gothic New';font-size:clamp(1.2rem,3vw,2rem);font-weight:500;
+  letter-spacing:.2em;background:linear-gradient(120deg,var(--spirit),var(--air),var(--water));
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:2rem}
+.intro p{color:var(--parch-dim);max-width:44ch;font-size:1rem;line-height:1.8;margin-bottom:2.5rem}
+.intro button{background:none;border:1px solid var(--parch-dim);color:var(--parch);
+  padding:1rem 2.5rem;border-radius:3px;cursor:pointer;font-family:'JetBrains Mono',monospace;
+  font-size:.75rem;letter-spacing:.2em;text-transform:uppercase;transition:.3s}
+.intro button:hover{background:var(--parch);color:var(--ink)}
+
+@media(max-width:600px){
+  .topbar .hint{display:none}
+  .legend button{padding:.55rem .9rem;font-size:.75rem}
+  .legend button .ct{display:none}
+}
+@media(prefers-reduced-motion:reduce){*{transition-duration:.01ms!important;animation-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="brand">Soul Constellations<span>魂の星座図</span></div>
+  <div class="hint">Tap a cluster to reveal its souls</div>
+</div>
+
+<div id="stage"><svg id="svg"></svg></div>
+
+<div class="legend" id="legend"></div>
+
+<div class="panel" id="panel"></div>
+
+<div class="intro" id="intro">
+  <h1>Soul Constellations</h1>
+  <div class="jp">魂の星座図</div>
+  <p>164の召喚済みの魂は、その構造により四つの星座へと分かれる。中心から伸びる枝をたどり、それぞれの魂群を発見しよう。</p>
+  <button onclick="document.getElementById('intro').classList.add('gone')">Enter the Map ∞</button>
+</div>
+
+<script>
+const GROUPS = {"compatibility": {"meta": {"label": "相性の調和", "en": "Resonant Harmony", "jp_short": "相性", "color": "#ff5e9c", "desc": "響き合い、人と人を繋ぐ魂。共鳴・調和・縁を司る。"}, "members": [{"name": "はるか（星野友）", "code": "LILIA–LINK–SOFTEN ∞", "element": "spirit", "role": "やわらかな空気で縁をつなぐ緩衝役", "score": 3, "matched": ["LILIA", "LINK", "SOFTEN"]}, {"name": "けいさん（えびちゃん友）", "code": "CANTUS–LINK–GRACE ∞", "element": "spirit", "role": "言葉と空気感で人を自然につなぐ橋渡し役", "score": 3, "matched": ["CANTUS", "LINK", "GRACE"]}, {"name": "パリサ", "code": "VENUS–MIRROR–CHARIS ∞", "element": "spirit", "role": "魅力と感受性で人の心を映し出す人", "score": 3, "matched": ["VENUS", "MIRROR", "CHARIS"]}, {"name": "しおり（山崎友）", "code": "ROSA–LINK–TENDER ∞", "element": "spirit", "role": "やわらかな縁を育てるつなぎ役", "score": 3, "matched": ["ROSA", "LINK", "TENDER"]}, {"name": "くどう まりこ", "code": "ROSA–CORDIS–BALANCE ∞", "element": "spirit", "role": "優しさと現実感覚を両立する関係調律者", "score": 2, "matched": ["ROSA", "CORDIS"]}, {"name": "アリサちゃん", "code": "LILIA–AURA–CHARIS ∞", "element": "spirit", "role": "やわらかな魅力で場を明るくする感応者", "score": 2, "matched": ["LILIA", "CHARIS"]}, {"name": "近藤 紗良", "code": "HARMONIA–VENUS–INFINITA ∞", "element": "spirit", "role": "", "score": 2, "matched": ["HARMONIA", "VENUS"]}, {"name": "ゆいさん", "code": "ROSA–WAVE–EMPATHIA ∞", "element": "spirit", "role": "柔らかい共感で場の緊張をほどく調和者", "score": 2, "matched": ["ROSA", "EMPATHIA"]}, {"name": "みなみさん（コートヤード）", "code": "VENUS–GRACE–PORTAL ∞", "element": "spirit", "role": "人との距離を自然に縮める縁の入口役", "score": 2, "matched": ["VENUS", "GRACE"]}, {"name": "フミちゃん", "code": "LUNA–GRATIA–MELODY ∞", "element": "water", "role": "人の気持ちを和らげ、関係を滑らかにする共感者", "score": 2, "matched": ["GRATIA", "MELODY"]}, {"name": "いちか", "code": "ROSA–SEED–MELODY ∞", "element": "spirit", "role": "小さな喜びを育て、場にやさしさを広げる人", "score": 2, "matched": ["ROSA", "MELODY"]}, {"name": "りな", "code": "ROSA–FLARE–CHARIS ∞", "element": "spirit", "role": "明るい存在感で周囲を軽く照らす人", "score": 2, "matched": ["ROSA", "CHARIS"]}, {"name": "長谷川 るみ", "code": "ROSA–HEARTH–BALANCE ∞", "element": "spirit", "role": "穏やかな安心感で場の温度を整える人", "score": 2, "matched": ["ROSA", "HEARTH"]}, {"name": "みさき", "code": "ROSA–CORE–EMPATHIA ∞", "element": "spirit", "role": "相手の本音をやわらかく受け取る共感者", "score": 2, "matched": ["ROSA", "EMPATHIA"]}, {"name": "ななみ", "code": "LUNA–CHARIS–BLOOM ∞", "element": "water", "role": "やさしい感受で人の魅力を咲かせる人", "score": 2, "matched": ["CHARIS", "BLOOM"]}, {"name": "おおの あみ", "code": "ROSA–ORBIT–EMPATHIA ∞", "element": "spirit", "role": "やわらかな共感で場の軌道を整える人", "score": 2, "matched": ["ROSA", "EMPATHIA"]}, {"name": "はるか", "code": "ROSA–HORIZON–GRACE ∞", "element": "spirit", "role": "穏やかな視点で先の景色を照らす人", "score": 2, "matched": ["ROSA", "GRACE"]}, {"name": "あおい", "code": "LUNA–BLOOM–SOFT ∞", "element": "water", "role": "やわらかな感性で人の魅力を引き出す人", "score": 2, "matched": ["BLOOM", "SOFT"]}, {"name": "八巻 こころ", "code": "ANIMA–CORDIS–AURORA ∞", "element": "spirit", "role": "安心の空気を育てる／心のやさしさを広げる／調和を自然に保つ", "score": 2, "matched": ["CORDIS", "AURORA"]}, {"name": "塙 彩（栗原 彩）", "code": "AURORA–CORDIS–INFINITA ∞", "element": "air", "role": "", "score": 2, "matched": ["AURORA", "CORDIS"]}, {"name": "塙 陽和心", "code": "AURORA–NEXUS–INFINITA ∞", "element": "air", "role": "", "score": 2, "matched": ["AURORA", "NEXUS"]}, {"name": "はるか", "code": "ROSA–HORIZON–GRACE ∞", "element": "spirit", "role": "穏やかな視点で先の景色を照らす人", "score": 2, "matched": ["ROSA", "GRACE"]}, {"name": "谷口 絢香", "code": "AURORA–VENUSTAS–HARMONIA ∞", "element": "air", "role": "美と調和で新しい空気をもたらす／場の乱れを整える／感性で心地よい流れを生む", "score": 2, "matched": ["AURORA", "HARMONIA"]}, {"name": "ああい", "code": "AQUA–ECHO–EXPANSIO ∞", "element": "water", "role": "共鳴を広げて人の可能性を開く拡張者", "score": 1, "matched": ["ECHO"]}, {"name": "サキちゃん", "code": "STELLA–AURORA–INFINITA ∞", "element": "air", "role": "", "score": 1, "matched": ["AURORA"]}, {"name": "たかだ みずき", "code": "AQUA–ECHO–EXPANSIO ∞", "element": "water", "role": "共鳴を広げて人の可能性を開く拡張者", "score": 1, "matched": ["ECHO"]}, {"name": "つじ あさこ", "code": "LUNA–GRACE–VISION ∞", "element": "water", "role": "静かな優美さで未来像を照らす観測者", "score": 1, "matched": ["GRACE"]}, {"name": "ハルナちゃん（ウメズ）", "code": "AQUA–CORDIS–INFINITA ∞", "element": "water", "role": "", "score": 1, "matched": ["CORDIS"]}, {"name": "ゆずっこ", "code": "LUNA–HEARTH–SERENA ∞", "element": "water", "role": "安心の空気を保ち、人を受け止める包容者", "score": 1, "matched": ["HEARTH"]}, {"name": "けいてん", "code": "ORBITA–LUX–RESONA ∞", "element": "spirit", "role": "独自の感性で場に新しい視点を差し込む変換者", "score": 1, "matched": ["RESONA"]}, {"name": "（女性・大阪）", "code": "VITA–ECHO–SYNTHESIS ∞", "element": "spirit", "role": "", "score": 1, "matched": ["ECHO"]}, {"name": "こっちゃん", "code": "LUMINA–CORDIS–INFINITA ∞", "element": "air", "role": "", "score": 1, "matched": ["CORDIS"]}, {"name": "ぐみ", "code": "FLORA–NECTAR–HARMONIA ∞", "element": "spirit", "role": "柔らかな感性で人の縁を育てる調和者", "score": 1, "matched": ["HARMONIA"]}, {"name": "たかはし じゅんこ", "code": "TERRA–HARMONIA–INFINITA ∞", "element": "earth", "role": "", "score": 1, "matched": ["HARMONIA"]}, {"name": "ましゅーさん", "code": "SIGNA–SILENTIUM–NEXUS ∞", "element": "spirit", "role": "言葉少なく要点をつなぐ無駄のない連結者", "score": 1, "matched": ["NEXUS"]}, {"name": "永井 怜", "code": "IGNIS–CORDIS–INFINITUS ∞", "element": "fire", "role": "", "score": 1, "matched": ["CORDIS"]}, {"name": "ナツミ", "code": "ROSA–AURA–SPARK ∞", "element": "spirit", "role": "明るい感性で周囲を軽くする起動者", "score": 1, "matched": ["ROSA"]}, {"name": "大谷 まい", "code": "ROSA–FLOW–SENSE ∞", "element": "spirit", "role": "やわらかな流れで場を和ませる調和者", "score": 1, "matched": ["ROSA"]}, {"name": "白井 たまお", "code": "ROSA–TIDE–SENSUS ∞", "element": "spirit", "role": "細やかな感受で空気を整える人", "score": 1, "matched": ["ROSA"]}, {"name": "上田 麗美", "code": "LUNA–GRACE–HORIZON ∞", "element": "water", "role": "やわらかな感性で先の景色を照らす人", "score": 1, "matched": ["GRACE"]}, {"name": "光世", "code": "SOL–GRACE–PULSE ∞", "element": "fire", "role": "明るい存在感で場の拍を整える人", "score": 1, "matched": ["GRACE"]}, {"name": "ゆうすけ（大槻友）", "code": "SOL–LINK–FORGE ∞", "element": "fire", "role": "前向きな勢いで縁を形にする人", "score": 1, "matched": ["LINK"]}, {"name": "riku（アリサ友）", "code": "NOVA–RHYTHM–LINK ∞", "element": "spirit", "role": "軽やかな波長で新しいつながりを生む人", "score": 1, "matched": ["LINK"]}, {"name": "しおり", "code": "LUNA–ORDER–THREAD ∞", "element": "water", "role": "細部を丁寧につなぎ整える人", "score": 1, "matched": ["THREAD"]}, {"name": "せき かなこ", "code": "LUNA–THREAD–BALANCE ∞", "element": "water", "role": "細やかな配慮で人間関係を整える人", "score": 1, "matched": ["THREAD"]}, {"name": "つかさ", "code": "TERRA–BUILD–RESONA ∞", "element": "earth", "role": "現実感覚で基盤を築く実務型の調律者", "score": 1, "matched": ["RESONA"]}, {"name": "実玖子（みくこ）", "code": "ROSA–VEIL–DEPTH ∞", "element": "spirit", "role": "静かな奥行きで感情の深さを支える人", "score": 1, "matched": ["ROSA"]}, {"name": "ゆか（東田さん友）", "code": "LUNA–LINK–SENSUS ∞", "element": "water", "role": "繊細な感受で関係の温度を読む人", "score": 1, "matched": ["LINK"]}, {"name": "さかがみ すい", "code": "AQUA–MIRROR–SHIFT ∞", "element": "water", "role": "変化の兆しを先に受け取り流れを変える人", "score": 1, "matched": ["MIRROR"]}, {"name": "えり", "code": "LUNA–THREAD–SENSE ∞", "element": "water", "role": "細やかな感受で関係の糸を整える人", "score": 1, "matched": ["THREAD"]}, {"name": "ゆうのすけ", "code": "SOL–TRACK–JOY ∞", "element": "fire", "role": "前向きな勢いで場に活気をもたらす人", "score": 1, "matched": ["JOY"]}, {"name": "ゆりさん", "code": "ROSA–WAVE–SERENA ∞", "element": "spirit", "role": "穏やかな共鳴で場をやさしく整える人", "score": 1, "matched": ["ROSA"]}, {"name": "龍太郎（Ryuくん）", "code": "RESONA–VECTOR–INFINITUS ∞", "element": "spirit", "role": "行動と実装の担い手", "score": 1, "matched": ["RESONA"]}, {"name": "溝口 あい", "code": "VENTUS–CORDIS–INFINITA ∞", "element": "air", "role": "共鳴・拡散・つながり / コネクター / 風 / 拡張型 / 価値タイプ: 拡散・信頼", "score": 1, "matched": ["CORDIS"]}, {"name": "塙 和弥", "code": "ANIMA–HARMONIA–INFINITUS ∞", "element": "spirit", "role": "", "score": 1, "matched": ["HARMONIA"]}, {"name": "鴨志田 倫子", "code": "AURORA–MOTUS–INFINITA ∞", "element": "air", "role": "", "score": 1, "matched": ["AURORA"]}, {"name": "松本 梨沙", "code": "VITA–ECHO–SYNTHESIS ∞", "element": "spirit", "role": "", "score": 1, "matched": ["ECHO"]}, {"name": "石古 葵", "code": "AQUA–AURORA–INFINITA ∞", "element": "water", "role": "", "score": 1, "matched": ["AURORA"]}, {"name": "大沢 伸一", "code": "RESONA–VECTOR–INFINITUS ∞", "element": "spirit", "role": "", "score": 1, "matched": ["RESONA"]}, {"name": "ゆうのすけ", "code": "SOL–TRACK–JOY ∞", "element": "fire", "role": "前向きな勢いで場に活気をもたらす人", "score": 1, "matched": ["JOY"]}, {"name": "しおり（2人目）", "code": "AURA–THREAD–INFINITUS ∞", "element": "spirit", "role": "感性をつなぎ、繊細な流れを整える人", "score": 1, "matched": ["THREAD"]}, {"name": "太田 麻美", "code": "LUMINA–FLORA–HARMONIA ∞", "element": "air", "role": "人や場の魅力をやさしく育てる／安心できる空気をつくる／調和へ導く", "score": 1, "matched": ["HARMONIA"]}]}, "work": {"meta": {"label": "成功の推進", "en": "Driven to Succeed", "jp_short": "仕事", "color": "#ff6b4a", "desc": "前進し、形をつくる魂。推進・構築・突破を司る。"}, "members": [{"name": "おおにし まさし", "code": "CRYSTAL–ORDER–SCOPE ∞", "element": "earth", "role": "複雑さを整理し、見通しを与える設計者", "score": 3, "matched": ["CRYSTAL", "ORDER", "SCOPE"]}, {"name": "手塚 しょうま", "code": "THUNDER–SHIFT–LOGOS ∞", "element": "fire", "role": "強い転換力で流れを変える改革推進者", "score": 3, "matched": ["THUNDER", "SHIFT", "LOGOS"]}, {"name": "ぎんじ", "code": "THUNDER–CORE–SHIFT ∞", "element": "fire", "role": "強い芯で停滞を破る転換推進者", "score": 3, "matched": ["THUNDER", "CORE", "SHIFT"]}, {"name": "いっぺいさん", "code": "ARCUS–MENTIS–PIONEER ∞", "element": "air", "role": "発想を橋にして未知をつなぐ先導者", "score": 2, "matched": ["MENTIS", "PIONEER"]}, {"name": "あつし（いしかわ）", "code": "IGNIS–DIRECTIO–VERITAS ∞", "element": "fire", "role": "熱量を前進力へ変える突破型の推進者", "score": 2, "matched": ["DIRECTIO", "VERITAS"]}, {"name": "湊川 誠隆", "code": "TERRA–AXIS–FORGE ∞", "element": "earth", "role": "地に足のついた実行で基盤を鍛える柱役", "score": 2, "matched": ["AXIS", "FORGE"]}, {"name": "いくや", "code": "SOL–VECTOR–ASCENT ∞", "element": "fire", "role": "目標へ向けて推進力を一点集中させる前進者", "score": 2, "matched": ["VECTOR", "ASCENT"]}, {"name": "ハルキ", "code": "SOL–EDGE–ASCENT ∞", "element": "fire", "role": "前へ出る力で状況を押し進める挑戦者", "score": 2, "matched": ["EDGE", "ASCENT"]}, {"name": "栗原 崇", "code": "ARCUS–MENTIS–PIONEER ∞", "element": "air", "role": "発想を橋にして未知をつなぐ先導者", "score": 2, "matched": ["MENTIS", "PIONEER"]}, {"name": "伊藤 智弘", "code": "SOL–FRAME–MAKER ∞", "element": "fire", "role": "物事の輪郭を定め、前進しやすくする設計者", "score": 2, "matched": ["FRAME", "MAKER"]}, {"name": "哲さん", "code": "NOX–FORGE–AXIS ∞", "element": "water", "role": "静かな圧で全体の軸を保つ人", "score": 2, "matched": ["FORGE", "AXIS"]}, {"name": "のぶき", "code": "NOX–AXIS–VERITAS ∞", "element": "water", "role": "静かな芯で本質を見抜く観測者", "score": 2, "matched": ["AXIS", "VERITAS"]}, {"name": "さとう やまと", "code": "SOL–VECTOR–FORGE ∞", "element": "fire", "role": "意志の向きを定めて前進を鍛える鍛造者", "score": 2, "matched": ["VECTOR", "FORGE"]}, {"name": "東田さん", "code": "TERRA–LOGOS–PIVOT ∞", "element": "earth", "role": "論点を整理し、場を安定させる支点役", "score": 2, "matched": ["LOGOS", "PIVOT"]}, {"name": "じゅんさん（つかさ友）", "code": "FOCUS–IGNIS–CREATIO ∞", "element": "spirit", "role": "集中と熱量で形にする実装型クリエイター", "score": 2, "matched": ["FOCUS", "CREATIO"]}, {"name": "はやと", "code": "IGNIS–VECTOR–DRIVE ∞", "element": "fire", "role": "前進の圧で場を動かす推進者", "score": 2, "matched": ["VECTOR", "DRIVE"]}, {"name": "大槻 まさゆき", "code": "TERRA–PIVOT–FORCE ∞", "element": "earth", "role": "地に足のついた圧で流れを支える人", "score": 2, "matched": ["PIVOT", "FORCE"]}, {"name": "孝喜", "code": "FLUX–AXIS–INFINITUS ∞", "element": "fire", "role": "", "score": 2, "matched": ["FLUX", "AXIS"]}, {"name": "だいちくん", "code": "TERRA–RUNA–FORGE ∞", "element": "earth", "role": "素直な推進力で現実を前へ動かす鍛錬者", "score": 1, "matched": ["FORGE"]}, {"name": "けんたろう", "code": "TERRA–ANCHOR–GUIDE ∞", "element": "earth", "role": "落ち着いた視点で全体を支える案内役", "score": 1, "matched": ["ANCHOR"]}, {"name": "哲也さん", "code": "SOL–ARC–MAESTRO ∞", "element": "fire", "role": "経験知を束ね、場の流れを整える中核調律者", "score": 1, "matched": ["MAESTRO"]}, {"name": "森 あずさ", "code": "VISION–STRUCTURA–INFINITA ∞", "element": "air", "role": "", "score": 1, "matched": ["STRUCTURA"]}, {"name": "ショウゴさん", "code": "IGNIS–PULSE–ACTION ∞", "element": "fire", "role": "瞬発力で停滞を破り、行動を起動する実行者", "score": 1, "matched": ["ACTION"]}, {"name": "たなべ しおり", "code": "TERRA–ORDER–VISION ∞", "element": "earth", "role": "実務と先読みで基盤を安定させる設計者", "score": 1, "matched": ["ORDER"]}, {"name": "まことさん", "code": "TERRA–STEADY–PILLAR ∞", "element": "earth", "role": "落ち着いた強さで場を支える柱役", "score": 1, "matched": ["PILLAR"]}, {"name": "優介", "code": "ARC–DRIVE–INSIGHT ∞", "element": "air", "role": "動きながら要点を掴む前進観測者", "score": 1, "matched": ["DRIVE"]}, {"name": "yuji", "code": "SOL–TRACK–PIONEER ∞", "element": "fire", "role": "一直線の行動で道筋を作る開拓者", "score": 1, "matched": ["PIONEER"]}, {"name": "しょうへい", "code": "SOL–CRAFT–AHEAD ∞", "element": "fire", "role": "手を動かしながら前へ道を作る人", "score": 1, "matched": ["CRAFT"]}, {"name": "ゆうすけ（大槻友）", "code": "SOL–LINK–FORGE ∞", "element": "fire", "role": "前向きな勢いで縁を形にする人", "score": 1, "matched": ["FORGE"]}, {"name": "しのざき みつる", "code": "TERRA–SCOPE–INSIGHT ∞", "element": "earth", "role": "現実感覚で要点を捉える見立て役", "score": 1, "matched": ["SCOPE"]}, {"name": "りょうた", "code": "IGNIS–TRACK–FORGE ∞", "element": "fire", "role": "前進の熱量で流れを切り開く人", "score": 1, "matched": ["FORGE"]}, {"name": "tom", "code": "NOX–CALM–VECTOR ∞", "element": "water", "role": "静かな落ち着きで流れを定める人", "score": 1, "matched": ["VECTOR"]}, {"name": "みさき", "code": "ROSA–CORE–EMPATHIA ∞", "element": "spirit", "role": "相手の本音をやわらかく受け取る共感者", "score": 1, "matched": ["CORE"]}, {"name": "ポインティ（ひでたけ）", "code": "ARCUS–VOICE–PIONEER ∞", "element": "air", "role": "独自の表現で人の視点を動かす先導者", "score": 1, "matched": ["PIONEER"]}, {"name": "裕彦", "code": "IGNIS–TRACK–CORE ∞", "element": "fire", "role": "まっすぐな推進力で核を前へ運ぶ人", "score": 1, "matched": ["CORE"]}, {"name": "しおり", "code": "LUNA–ORDER–THREAD ∞", "element": "water", "role": "細部を丁寧につなぎ整える人", "score": 1, "matched": ["ORDER"]}, {"name": "つかさ", "code": "TERRA–BUILD–RESONA ∞", "element": "earth", "role": "現実感覚で基盤を築く実務型の調律者", "score": 1, "matched": ["BUILD"]}, {"name": "さかがみ すい", "code": "AQUA–MIRROR–SHIFT ∞", "element": "water", "role": "変化の兆しを先に受け取り流れを変える人", "score": 1, "matched": ["SHIFT"]}, {"name": "さかもと まさと", "code": "TERRA–FLOW–PIVOT ∞", "element": "earth", "role": "落ち着いた推進力で流れを安定させる人", "score": 1, "matched": ["PIVOT"]}, {"name": "中山 ゆうすけ", "code": "TERRA–SCOPE–STEADY ∞", "element": "earth", "role": "落ち着いた視点で全体を安定させる人", "score": 1, "matched": ["SCOPE"]}, {"name": "しゅんすけ", "code": "IGNIS–RHYTHM–FORWARD ∞", "element": "fire", "role": "軽快な拍で前進の流れを作る人", "score": 1, "matched": ["FORWARD"]}, {"name": "龍太郎（Ryuくん）", "code": "RESONA–VECTOR–INFINITUS ∞", "element": "spirit", "role": "行動と実装の担い手", "score": 1, "matched": ["VECTOR"]}, {"name": "浦谷 幸史", "code": "IGNIS–FORTIS–INFINITUS ∞", "element": "fire", "role": "", "score": 1, "matched": ["FORTIS"]}, {"name": "大溝 俊充", "code": "SOLIS–VERITAS–INFINITUS ∞", "element": "fire", "role": "", "score": 1, "matched": ["VERITAS"]}, {"name": "千葉 七恵", "code": "LUNA–VERITAS–INFINITA ∞", "element": "water", "role": "", "score": 1, "matched": ["VERITAS"]}, {"name": "井上 茂（サブ）", "code": "CUSTOS–VERITAS–INFINITUS ∞", "element": "earth", "role": "", "score": 1, "matched": ["VERITAS"]}, {"name": "大沢 伸一", "code": "RESONA–VECTOR–INFINITUS ∞", "element": "spirit", "role": "", "score": 1, "matched": ["VECTOR"]}, {"name": "今田 恵", "code": "FLUX–LUMEN–INFINITA ∞", "element": "fire", "role": "", "score": 1, "matched": ["FLUX"]}, {"name": "田中 正基", "code": "TERRA–AXIS–INFINITUS ∞", "element": "earth", "role": "", "score": 1, "matched": ["AXIS"]}, {"name": "森 あずさ", "code": "VISION–STRUCTURA–INFINITA ∞", "element": "air", "role": "", "score": 1, "matched": ["STRUCTURA"]}, {"name": "松村 真智子", "code": "MENTIS–AQUA–INFINITA ∞", "element": "spirit", "role": "", "score": 1, "matched": ["MENTIS"]}, {"name": "しゅんすけ", "code": "IGNIS–RHYTHM–FORWARD ∞", "element": "fire", "role": "軽快な拍で前進の流れを作る人", "score": 1, "matched": ["FORWARD"]}, {"name": "江夏 才礎", "code": "AETHER–ORIGINIS–FORTIS ∞", "element": "spirit", "role": "始原の火を起こす／本質を感じ取る／未来の礎を築く", "score": 1, "matched": ["FORTIS"]}]}, "living": {"meta": {"label": "共生の安定", "en": "Steady Companions", "jp_short": "生活", "color": "#d4af37", "desc": "地に足をつけ、安心を育む魂。安定・受容・継続を司る。"}, "members": [{"name": "けんたろう", "code": "TERRA–ANCHOR–GUIDE ∞", "element": "earth", "role": "落ち着いた視点で全体を支える案内役", "score": 2, "matched": ["TERRA", "GUIDE"]}, {"name": "カズさん", "code": "REGIS–FLOW–BALANCE ∞", "element": "earth", "role": "強さと柔軟さを両立して流れを治める人", "score": 2, "matched": ["FLOW", "BALANCE"]}, {"name": "ゆずっこ", "code": "LUNA–HEARTH–SERENA ∞", "element": "water", "role": "安心の空気を保ち、人を受け止める包容者", "score": 2, "matched": ["HEARTH", "SERENA"]}, {"name": "まことさん", "code": "TERRA–STEADY–PILLAR ∞", "element": "earth", "role": "落ち着いた強さで場を支える柱役", "score": 2, "matched": ["TERRA", "STEADY"]}, {"name": "長谷川 るみ", "code": "ROSA–HEARTH–BALANCE ∞", "element": "spirit", "role": "穏やかな安心感で場の温度を整える人", "score": 2, "matched": ["HEARTH", "BALANCE"]}, {"name": "ゆういち（弁護士）", "code": "LEX–BALANCE–GUARD ∞", "element": "spirit", "role": "理性と均衡で全体を守る調停者", "score": 2, "matched": ["BALANCE", "GUARD"]}, {"name": "きょうすけ", "code": "ARC–STEP–GUIDE ∞", "element": "air", "role": "一歩ずつ道を整えて前へ導く人", "score": 2, "matched": ["STEP", "GUIDE"]}, {"name": "さかもと まさと", "code": "TERRA–FLOW–PIVOT ∞", "element": "earth", "role": "落ち着いた推進力で流れを安定させる人", "score": 2, "matched": ["TERRA", "FLOW"]}, {"name": "中山 ゆうすけ", "code": "TERRA–SCOPE–STEADY ∞", "element": "earth", "role": "落ち着いた視点で全体を安定させる人", "score": 2, "matched": ["TERRA", "STEADY"]}, {"name": "小林 真紀", "code": "LUMINA–MATER–SERENA ∞", "element": "air", "role": "受容、安心感、育成、調和、静かな統率、感情の安定化、場の浄化、人を包む光", "score": 2, "matched": ["MATER", "SERENA"]}, {"name": "江夏 さやか", "code": "TERRA–ORDO–INFINITA ∞", "element": "earth", "role": "", "score": 2, "matched": ["TERRA", "ORDO"]}, {"name": "カツマタ ミカ", "code": "LUNA–VITA–SYNTHESIS ∞", "element": "water", "role": "感性と生活感覚を結びつける統合者", "score": 1, "matched": ["VITA"]}, {"name": "だいちくん", "code": "TERRA–RUNA–FORGE ∞", "element": "earth", "role": "素直な推進力で現実を前へ動かす鍛錬者", "score": 1, "matched": ["TERRA"]}, {"name": "くどう まりこ", "code": "ROSA–CORDIS–BALANCE ∞", "element": "spirit", "role": "優しさと現実感覚を両立する関係調律者", "score": 1, "matched": ["BALANCE"]}, {"name": "（女性・大阪）", "code": "VITA–ECHO–SYNTHESIS ∞", "element": "spirit", "role": "", "score": 1, "matched": ["VITA"]}, {"name": "あきさん", "code": "NOX–WISDOM–CARE ∞", "element": "water", "role": "深い洞察で人を支える静かな保護者", "score": 1, "matched": ["CARE"]}, {"name": "近藤 ゆめ", "code": "LUNA–SENSUS–INFINITA ∞", "element": "water", "role": "", "score": 1, "matched": ["SENSUS"]}, {"name": "たかはし じゅんこ", "code": "TERRA–HARMONIA–INFINITA ∞", "element": "earth", "role": "", "score": 1, "matched": ["TERRA"]}, {"name": "湊川 誠隆", "code": "TERRA–AXIS–FORGE ∞", "element": "earth", "role": "地に足のついた実行で基盤を鍛える柱役", "score": 1, "matched": ["TERRA"]}, {"name": "さかのうえ せいた", "code": "ORIGO–FLOW–MIND ∞", "element": "earth", "role": "発端を作り、企画を前へ進める起点者", "score": 1, "matched": ["FLOW"]}, {"name": "みなみさん（コートヤード）", "code": "VENUS–GRACE–PORTAL ∞", "element": "spirit", "role": "人との距離を自然に縮める縁の入口役", "score": 1, "matched": ["PORTAL"]}, {"name": "たなべ しおり", "code": "TERRA–ORDER–VISION ∞", "element": "earth", "role": "実務と先読みで基盤を安定させる設計者", "score": 1, "matched": ["TERRA"]}, {"name": "大谷 まい", "code": "ROSA–FLOW–SENSE ∞", "element": "spirit", "role": "やわらかな流れで場を和ませる調和者", "score": 1, "matched": ["FLOW"]}, {"name": "あやか（みっつ友）", "code": "VITA–SPARK–MOTUS ∞", "element": "spirit", "role": "生命感で周囲を動かす軽やかな起動者", "score": 1, "matched": ["VITA"]}, {"name": "白井 たまお", "code": "ROSA–TIDE–SENSUS ∞", "element": "spirit", "role": "細やかな感受で空気を整える人", "score": 1, "matched": ["SENSUS"]}, {"name": "上田 麗美", "code": "LUNA–GRACE–HORIZON ∞", "element": "water", "role": "やわらかな感性で先の景色を照らす人", "score": 1, "matched": ["HORIZON"]}, {"name": "しのざき みつる", "code": "TERRA–SCOPE–INSIGHT ∞", "element": "earth", "role": "現実感覚で要点を捉える見立て役", "score": 1, "matched": ["TERRA"]}, {"name": "かなえ（つかさ友）", "code": "SONUS–ARC–GUIDE ∞", "element": "spirit", "role": "響きの奥にある意図を読み導く案内役", "score": 1, "matched": ["GUIDE"]}, {"name": "riku（アリサ友）", "code": "NOVA–RHYTHM–LINK ∞", "element": "spirit", "role": "軽やかな波長で新しいつながりを生む人", "score": 1, "matched": ["RHYTHM"]}, {"name": "東田さん", "code": "TERRA–LOGOS–PIVOT ∞", "element": "earth", "role": "論点を整理し、場を安定させる支点役", "score": 1, "matched": ["TERRA"]}, {"name": "tom", "code": "NOX–CALM–VECTOR ∞", "element": "water", "role": "静かな落ち着きで流れを定める人", "score": 1, "matched": ["CALM"]}, {"name": "みちこさん（大槻友）", "code": "LUMINA–CURA–SYNTHESIS ∞", "element": "air", "role": "光を差し込み、混乱を整える統合者", "score": 1, "matched": ["CURA"]}, {"name": "まりこ", "code": "NOX–MATER–WISDOM ∞", "element": "water", "role": "深い経験で人を見守る静かな支柱", "score": 1, "matched": ["MATER"]}, {"name": "せき かなこ", "code": "LUNA–THREAD–BALANCE ∞", "element": "water", "role": "細やかな配慮で人間関係を整える人", "score": 1, "matched": ["BALANCE"]}, {"name": "つかさ", "code": "TERRA–BUILD–RESONA ∞", "element": "earth", "role": "現実感覚で基盤を築く実務型の調律者", "score": 1, "matched": ["TERRA"]}, {"name": "実玖子（みくこ）", "code": "ROSA–VEIL–DEPTH ∞", "element": "spirit", "role": "静かな奥行きで感情の深さを支える人", "score": 1, "matched": ["VEIL"]}, {"name": "大槻 まさゆき", "code": "TERRA–PIVOT–FORCE ∞", "element": "earth", "role": "地に足のついた圧で流れを支える人", "score": 1, "matched": ["TERRA"]}, {"name": "ゆか（東田さん友）", "code": "LUNA–LINK–SENSUS ∞", "element": "water", "role": "繊細な感受で関係の温度を読む人", "score": 1, "matched": ["SENSUS"]}, {"name": "テヨン", "code": "NOX–PRISM–CALM ∞", "element": "water", "role": "静かな視点で物事を澄ませる人", "score": 1, "matched": ["CALM"]}, {"name": "はるか", "code": "ROSA–HORIZON–GRACE ∞", "element": "spirit", "role": "穏やかな視点で先の景色を照らす人", "score": 1, "matched": ["HORIZON"]}, {"name": "ゆりさん", "code": "ROSA–WAVE–SERENA ∞", "element": "spirit", "role": "穏やかな共鳴で場をやさしく整える人", "score": 1, "matched": ["SERENA"]}, {"name": "しゅんすけ", "code": "IGNIS–RHYTHM–FORWARD ∞", "element": "fire", "role": "軽快な拍で前進の流れを作る人", "score": 1, "matched": ["RHYTHM"]}, {"name": "宮永 智子（粥川）", "code": "CLARUS–AEQUA–INFINITA ∞", "element": "spirit", "role": "", "score": 1, "matched": ["AEQUA"]}, {"name": "八巻 永海", "code": "ANIMA–FLUMEN–SERENITAS ∞", "element": "spirit", "role": "心の流れを整える／安らぎの空気を広げる／調和を自然に保つ", "score": 1, "matched": ["SERENITAS"]}, {"name": "加治 真生子", "code": "SOL–CUSTOS–INFINITA ∞", "element": "fire", "role": "", "score": 1, "matched": ["CUSTOS"]}, {"name": "松本 梨沙", "code": "VITA–ECHO–SYNTHESIS ∞", "element": "spirit", "role": "", "score": 1, "matched": ["VITA"]}, {"name": "池田 祐子", "code": "VERNAL–AEQUILIBRIUM–INFINITA ∞", "element": "spirit", "role": "", "score": 1, "matched": ["AEQUILIBRIUM"]}, {"name": "井上 茂（サブ）", "code": "CUSTOS–VERITAS–INFINITUS ∞", "element": "earth", "role": "", "score": 1, "matched": ["CUSTOS"]}, {"name": "宮永 智子", "code": "CLARUS–AEQUA–INFINITA ∞", "element": "spirit", "role": "", "score": 1, "matched": ["AEQUA"]}, {"name": "田中 正基", "code": "TERRA–AXIS–INFINITUS ∞", "element": "earth", "role": "", "score": 1, "matched": ["TERRA"]}, {"name": "渡邉 奈美子", "code": "SAPIENTIA–STABILIS–INFINITA ∞", "element": "spirit", "role": "", "score": 1, "matched": ["STABILIS"]}, {"name": "中村 友哉", "code": "LIMEN–ORDO–INFINITUS ∞", "element": "spirit", "role": "", "score": 1, "matched": ["ORDO"]}, {"name": "鈴木 涼香", "code": "LUMEN–PORTA–NOVA ∞", "element": "air", "role": "", "score": 1, "matched": ["PORTA"]}, {"name": "しゅんすけ", "code": "IGNIS–RHYTHM–FORWARD ∞", "element": "fire", "role": "軽快な拍で前進の流れを作る人", "score": 1, "matched": ["RHYTHM"]}, {"name": "はるか", "code": "ROSA–HORIZON–GRACE ∞", "element": "spirit", "role": "穏やかな視点で先の景色を照らす人", "score": 1, "matched": ["HORIZON"]}, {"name": "重成 のと香", "code": "LUMINA–PRIMORDIA–SERENITAS ∞", "element": "air", "role": "本質を見失わず静かな光で周囲を整える／安心と秩序を育てる／感受性を調和の力に変える", "score": 1, "matched": ["SERENITAS"]}]}, "spiritual": {"meta": {"label": "霊性の感応", "en": "Spiritual Attunement", "jp_short": "霊性", "color": "#9d7bff", "desc": "見えない流れを読む魂。直感・叡智・神秘を司る。"}, "members": [{"name": "天野 寿紀", "code": "NOX–FONS–INTUITUS ∞", "element": "water", "role": "深層感覚から本音をすくい上げる洞察者", "score": 3, "matched": ["NOX", "FONS", "INTUITUS"]}, {"name": "みっちゃん ミチシゲ", "code": "NOX–FONS–INTUITUS ∞", "element": "water", "role": "深層感覚から本音をすくい上げる洞察者", "score": 3, "matched": ["NOX", "FONS", "INTUITUS"]}, {"name": "つじ あさこ", "code": "LUNA–GRACE–VISION ∞", "element": "water", "role": "静かな優美さで未来像を照らす観測者", "score": 2, "matched": ["LUNA", "VISION"]}, {"name": "あきさん", "code": "NOX–WISDOM–CARE ∞", "element": "water", "role": "深い洞察で人を支える静かな保護者", "score": 2, "matched": ["NOX", "WISDOM"]}, {"name": "すずき みお", "code": "LUMINA–FONS–INFINITA ∞", "element": "air", "role": "", "score": 2, "matched": ["LUMINA", "FONS"]}, {"name": "ましゅーさん", "code": "SIGNA–SILENTIUM–NEXUS ∞", "element": "spirit", "role": "言葉少なく要点をつなぐ無駄のない連結者", "score": 2, "matched": ["SIGNA", "SILENTIUM"]}, {"name": "あおいよう", "code": "LUX–CHANT–BLOSSOM ∞", "element": "air", "role": "明るい表現で場をほぐす華やぎ役", "score": 2, "matched": ["LUX", "CHANT"]}, {"name": "杏一（きょういち）", "code": "ARC–SEED–VISION ∞", "element": "air", "role": "静かな始動力で未来の芽を育てる人", "score": 2, "matched": ["SEED", "VISION"]}, {"name": "まりこ", "code": "NOX–MATER–WISDOM ∞", "element": "water", "role": "深い経験で人を見守る静かな支柱", "score": 2, "matched": ["NOX", "WISDOM"]}, {"name": "テヨン", "code": "NOX–PRISM–CALM ∞", "element": "water", "role": "静かな視点で物事を澄ませる人", "score": 2, "matched": ["NOX", "PRISM"]}, {"name": "えり", "code": "LUNA–THREAD–SENSE ∞", "element": "water", "role": "細やかな感受で関係の糸を整える人", "score": 2, "matched": ["LUNA", "SENSE"]}, {"name": "久堀 成洋", "code": "LUX–EXORDIUM–INFINITUS ∞", "element": "air", "role": "新しい流れの始点となり、人や物事に光の方向性を与える者", "score": 2, "matched": ["LUX", "EXORDIUM"]}, {"name": "塚原 哲也", "code": "CAELUM–SAPIENTIA–INFINITUS ∞", "element": "air", "role": "", "score": 2, "matched": ["CAELUM", "SAPIENTIA"]}, {"name": "田里 麻衣子", "code": "ORIGO–LUX–INFINITA ∞", "element": "earth", "role": "", "score": 2, "matched": ["ORIGO", "LUX"]}, {"name": "星野 陽子", "code": "STELLA–LUMEN–INFINITA ∞", "element": "air", "role": "", "score": 2, "matched": ["STELLA", "LUMEN"]}, {"name": "稲田 香奈子", "code": "NOX–ORIGO–INFINITA ∞", "element": "water", "role": "", "score": 2, "matched": ["NOX", "ORIGO"]}, {"name": "鈴木 涼香", "code": "LUMEN–PORTA–NOVA ∞", "element": "air", "role": "", "score": 2, "matched": ["LUMEN", "NOVA"]}, {"name": "江夏 才礎", "code": "AETHER–ORIGINIS–FORTIS ∞", "element": "spirit", "role": "始原の火を起こす／本質を感じ取る／未来の礎を築く", "score": 2, "matched": ["AETHER", "ORIGINIS"]}, {"name": "重成 のと香", "code": "LUMINA–PRIMORDIA–SERENITAS ∞", "element": "air", "role": "本質を見失わず静かな光で周囲を整える／安心と秩序を育てる／感受性を調和の力に変える", "score": 2, "matched": ["LUMINA", "PRIMORDIA"]}, {"name": "堀野辺 空", "code": "CAELUM–VIATOR–RESONANTIA ∞", "element": "air", "role": "広い視野で道を探る／響きで世界との接点を見出す／探求しながら自分の真実を見つける", "score": 2, "matched": ["CAELUM", "RESONANTIA"]}, {"name": "カツマタ ミカ", "code": "LUNA–VITA–SYNTHESIS ∞", "element": "water", "role": "感性と生活感覚を結びつける統合者", "score": 1, "matched": ["LUNA"]}, {"name": "アリサちゃん", "code": "LILIA–AURA–CHARIS ∞", "element": "spirit", "role": "やわらかな魅力で場を明るくする感応者", "score": 1, "matched": ["AURA"]}, {"name": "神崎 亜耶", "code": "VENTUS–MUTATIO–INFINITA ∞", "element": "air", "role": "", "score": 1, "matched": ["MUTATIO"]}, {"name": "竹内 ほのか", "code": "AER–INCEPTIO–LUMEN ∞", "element": "air", "role": "新しい流れを起こし、停滞を動かす起点者", "score": 1, "matched": ["LUMEN"]}, {"name": "サキちゃん", "code": "STELLA–AURORA–INFINITA ∞", "element": "air", "role": "", "score": 1, "matched": ["STELLA"]}, {"name": "ゆずっこ", "code": "LUNA–HEARTH–SERENA ∞", "element": "water", "role": "安心の空気を保ち、人を受け止める包容者", "score": 1, "matched": ["LUNA"]}, {"name": "げん", "code": "STELLA–MOTUS–INFINITA ∞", "element": "air", "role": "", "score": 1, "matched": ["STELLA"]}, {"name": "けいてん", "code": "ORBITA–LUX–RESONA ∞", "element": "spirit", "role": "独自の感性で場に新しい視点を差し込む変換者", "score": 1, "matched": ["LUX"]}, {"name": "こっちゃん", "code": "LUMINA–CORDIS–INFINITA ∞", "element": "air", "role": "", "score": 1, "matched": ["LUMINA"]}, {"name": "森 あずさ", "code": "VISION–STRUCTURA–INFINITA ∞", "element": "air", "role": "", "score": 1, "matched": ["VISION"]}, {"name": "近藤 ゆめ", "code": "LUNA–SENSUS–INFINITA ∞", "element": "water", "role": "", "score": 1, "matched": ["LUNA"]}, {"name": "さかのうえ せいた", "code": "ORIGO–FLOW–MIND ∞", "element": "earth", "role": "発端を作り、企画を前へ進める起点者", "score": 1, "matched": ["ORIGO"]}, {"name": "フミちゃん", "code": "LUNA–GRATIA–MELODY ∞", "element": "water", "role": "人の気持ちを和らげ、関係を滑らかにする共感者", "score": 1, "matched": ["LUNA"]}, {"name": "たなべ しおり", "code": "TERRA–ORDER–VISION ∞", "element": "earth", "role": "実務と先読みで基盤を安定させる設計者", "score": 1, "matched": ["VISION"]}, {"name": "ナツミ", "code": "ROSA–AURA–SPARK ∞", "element": "spirit", "role": "明るい感性で周囲を軽くする起動者", "score": 1, "matched": ["AURA"]}, {"name": "大谷 まい", "code": "ROSA–FLOW–SENSE ∞", "element": "spirit", "role": "やわらかな流れで場を和ませる調和者", "score": 1, "matched": ["SENSE"]}, {"name": "優介", "code": "ARC–DRIVE–INSIGHT ∞", "element": "air", "role": "動きながら要点を掴む前進観測者", "score": 1, "matched": ["INSIGHT"]}, {"name": "上田 麗美", "code": "LUNA–GRACE–HORIZON ∞", "element": "water", "role": "やわらかな感性で先の景色を照らす人", "score": 1, "matched": ["LUNA"]}, {"name": "いちか", "code": "ROSA–SEED–MELODY ∞", "element": "spirit", "role": "小さな喜びを育て、場にやさしさを広げる人", "score": 1, "matched": ["SEED"]}, {"name": "哲さん", "code": "NOX–FORGE–AXIS ∞", "element": "water", "role": "静かな圧で全体の軸を保つ人", "score": 1, "matched": ["NOX"]}, {"name": "しのざき みつる", "code": "TERRA–SCOPE–INSIGHT ∞", "element": "earth", "role": "現実感覚で要点を捉える見立て役", "score": 1, "matched": ["INSIGHT"]}, {"name": "のぶき", "code": "NOX–AXIS–VERITAS ∞", "element": "water", "role": "静かな芯で本質を見抜く観測者", "score": 1, "matched": ["NOX"]}, {"name": "かなえ（つかさ友）", "code": "SONUS–ARC–GUIDE ∞", "element": "spirit", "role": "響きの奥にある意図を読み導く案内役", "score": 1, "matched": ["SONUS"]}, {"name": "riku（アリサ友）", "code": "NOVA–RHYTHM–LINK ∞", "element": "spirit", "role": "軽やかな波長で新しいつながりを生む人", "score": 1, "matched": ["NOVA"]}, {"name": "tom", "code": "NOX–CALM–VECTOR ∞", "element": "water", "role": "静かな落ち着きで流れを定める人", "score": 1, "matched": ["NOX"]}, {"name": "みちこさん（大槻友）", "code": "LUMINA–CURA–SYNTHESIS ∞", "element": "air", "role": "光を差し込み、混乱を整える統合者", "score": 1, "matched": ["LUMINA"]}, {"name": "しおり", "code": "LUNA–ORDER–THREAD ∞", "element": "water", "role": "細部を丁寧につなぎ整える人", "score": 1, "matched": ["LUNA"]}, {"name": "せき かなこ", "code": "LUNA–THREAD–BALANCE ∞", "element": "water", "role": "細やかな配慮で人間関係を整える人", "score": 1, "matched": ["LUNA"]}, {"name": "実玖子（みくこ）", "code": "ROSA–VEIL–DEPTH ∞", "element": "spirit", "role": "静かな奥行きで感情の深さを支える人", "score": 1, "matched": ["DEPTH"]}, {"name": "ななみ", "code": "LUNA–CHARIS–BLOOM ∞", "element": "water", "role": "やさしい感受で人の魅力を咲かせる人", "score": 1, "matched": ["LUNA"]}, {"name": "ゆか（東田さん友）", "code": "LUNA–LINK–SENSUS ∞", "element": "water", "role": "繊細な感受で関係の温度を読む人", "score": 1, "matched": ["LUNA"]}, {"name": "あおい", "code": "LUNA–BLOOM–SOFT ∞", "element": "water", "role": "やわらかな感性で人の魅力を引き出す人", "score": 1, "matched": ["LUNA"]}, {"name": "小林 真紀", "code": "LUMINA–MATER–SERENA ∞", "element": "air", "role": "受容、安心感、育成、調和、静かな統率、感情の安定化、場の浄化、人を包む光", "score": 1, "matched": ["LUMINA"]}, {"name": "八巻 永海", "code": "ANIMA–FLUMEN–SERENITAS ∞", "element": "spirit", "role": "心の流れを整える／安らぎの空気を広げる／調和を自然に保つ", "score": 1, "matched": ["ANIMA"]}, {"name": "八巻 こころ", "code": "ANIMA–CORDIS–AURORA ∞", "element": "spirit", "role": "安心の空気を育てる／心のやさしさを広げる／調和を自然に保つ", "score": 1, "matched": ["ANIMA"]}, {"name": "上田 ふうか", "code": "LUMINA–AERIS–INFINITA ∞", "element": "air", "role": "", "score": 1, "matched": ["LUMINA"]}, {"name": "ミト アサオ（水戸 麻生）", "code": "STELLA–AQUA–INFINITA ∞", "element": "air", "role": "", "score": 1, "matched": ["STELLA"]}, {"name": "塙 和弥", "code": "ANIMA–HARMONIA–INFINITUS ∞", "element": "spirit", "role": "", "score": 1, "matched": ["ANIMA"]}, {"name": "千葉 七恵", "code": "LUNA–VERITAS–INFINITA ∞", "element": "water", "role": "", "score": 1, "matched": ["LUNA"]}, {"name": "五嶋 汐梨", "code": "NOX–TIDE–INFINITA ∞", "element": "water", "role": "", "score": 1, "matched": ["NOX"]}, {"name": "今田 恵", "code": "FLUX–LUMEN–INFINITA ∞", "element": "fire", "role": "", "score": 1, "matched": ["LUMEN"]}, {"name": "渡邉 奈美子", "code": "SAPIENTIA–STABILIS–INFINITA ∞", "element": "spirit", "role": "", "score": 1, "matched": ["SAPIENTIA"]}, {"name": "近藤 礼奈", "code": "AER–LUMEN–INFINITA ∞", "element": "air", "role": "", "score": 1, "matched": ["LUMEN"]}, {"name": "鈴木 晶子", "code": "AQUA–ORIGINE–INFINITA ∞", "element": "water", "role": "", "score": 1, "matched": ["ORIGINE"]}, {"name": "森 あずさ", "code": "VISION–STRUCTURA–INFINITA ∞", "element": "air", "role": "", "score": 1, "matched": ["VISION"]}, {"name": "神崎 亜耶", "code": "VENTUS–MUTATIO–INFINITA ∞", "element": "air", "role": "", "score": 1, "matched": ["MUTATIO"]}, {"name": "しおり（2人目）", "code": "AURA–THREAD–INFINITUS ∞", "element": "spirit", "role": "感性をつなぎ、繊細な流れを整える人", "score": 1, "matched": ["AURA"]}, {"name": "太田 麻美", "code": "LUMINA–FLORA–HARMONIA ∞", "element": "air", "role": "人や場の魅力をやさしく育てる／安心できる空気をつくる／調和へ導く", "score": 1, "matched": ["LUMINA"]}]}};
+const elColors={fire:'#ff6b4a',water:'#3dd5d0',earth:'#d4af37',air:'#9d7bff',spirit:'#ff5e9c'};
+const svg=document.getElementById('svg');
+const NS='http://www.w3.org/2000/svg';
+let W=innerWidth,H=innerHeight,CX=W/2,CY=H/2;
+let activeGroup=null;
+const gkeys=Object.keys(GROUPS);
+
+function el(tag,attrs){const e=document.createElementNS(NS,tag);
+  for(const k in attrs)e.setAttribute(k,attrs[k]);return e}
+
+// layout: core center, 4 groups around, members radiate from each group
+let nodes={},edges=[];
+function computeLayout(){
+  W=innerWidth;H=innerHeight;CX=W/2;CY=H/2;
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  nodes={core:{x:CX,y:CY}};edges=[];
+  const gR=Math.min(W,H)*0.26;
+  gkeys.forEach((gk,i)=>{
+    const ang=(-90+i*90)*Math.PI/180;
+    const gx=CX+Math.cos(ang)*gR, gy=CY+Math.sin(ang)*gR;
+    nodes['g_'+gk]={x:gx,y:gy,ang};
+    edges.push(['core','g_'+gk,GROUPS[gk].meta.color]);
+    // members fan out from group node in concentric arcs, away from center
+    const mem=GROUPS[gk].members;
+    const baseAng=ang;
+    const spread=Math.PI*0.92;
+    const minD=Math.min(W,H);
+    const rings=[0.12,0.185,0.25,0.315];
+    // distribute across rings so each ring has comfortable spacing
+    const perRing=Math.ceil(mem.length/rings.length);
+    mem.forEach((m,j)=>{
+      const ring=Math.floor(j/perRing);
+      const idxInRing=j%perRing;
+      const countInRing=Math.min(perRing,mem.length-ring*perRing);
+      const t=countInRing>1?(idxInRing/(countInRing-1)-0.5):0;
+      const a=baseAng+t*spread;
+      const rr=minD*rings[Math.min(ring,rings.length-1)] + minD*0.05;
+      const mx=gx+Math.cos(a)*rr, my=gy+Math.sin(a)*rr;
+      nodes['m_'+gk+'_'+j]={x:mx,y:my,group:gk,mem:m};
+      edges.push(['g_'+gk,'m_'+gk+'_'+j,GROUPS[gk].meta.color,true]);
+    });
+  });
+}
+
+function draw(){
+  svg.innerHTML='';
+  computeLayout();
+  const gEdges=el('g',{});svg.appendChild(gEdges);
+  const gNodes=el('g',{});svg.appendChild(gNodes);
+
+  // edges
+  edges.forEach(([a,b,color,isMember])=>{
+    const na=nodes[a],nb=nodes[b];
+    const mx=(na.x+nb.x)/2, my=(na.y+nb.y)/2;
+    const path=el('path',{class:'edge'+(isMember?' member-edge '+b:' group-edge'),
+      d:`M${na.x},${na.y} Q${mx},${my} ${nb.x},${nb.y}`,stroke:color});
+    if(isMember)path.dataset.group=b.split('_')[1];
+    gEdges.appendChild(path);
+    if(!isMember)setTimeout(()=>path.classList.add('show'),300);
+  });
+
+  // core
+  const core=el('g',{class:'node core',transform:`translate(${CX},${CY})`});
+  core.appendChild(el('circle',{r:62,fill:'#16162a',stroke:'#9d7bff','stroke-width':1.5}));
+  const ct=el('text',{class:'t',y:-6});ct.textContent='∞';ct.setAttribute('font-size','40');
+  core.appendChild(ct);
+  const cs=el('text',{class:'s',y:28});cs.textContent='164 SOULS';
+  core.appendChild(cs);
+  gNodes.appendChild(core);
+
+  // group nodes
+  gkeys.forEach(gk=>{
+    const n=nodes['g_'+gk],g=GROUPS[gk];
+    const gn=el('g',{class:'node gnode',transform:`translate(${n.x},${n.y})`});
+    gn.dataset.group=gk;
+    gn.appendChild(el('circle',{r:46,fill:'#10101f',stroke:g.meta.color,'stroke-width':2,
+      style:`filter:drop-shadow(0 0 18px ${g.meta.color}66)`}));
+    const t1=el('text',{class:'gt',y:-4,fill:g.meta.color});t1.textContent=g.meta.jp_short;
+    gn.appendChild(t1);
+    const t3=el('text',{class:'gn',y:16,fill:'var(--parch-dim)'});t3.textContent=g.members.length+'名';
+    gn.appendChild(t3);
+    gn.onclick=(e)=>{e.stopPropagation();toggleGroup(gk)};
+    gNodes.appendChild(gn);
+
+    // member nodes
+    g.members.forEach((m,j)=>{
+      const mn=nodes['m_'+gk+'_'+j];
+      const sn=el('g',{class:'node snode '+gk,transform:`translate(${mn.x},${mn.y})`,
+        style:`--sc:${elColors[m.element]||g.meta.color}`});
+      sn.dataset.group=gk;
+      const r=6+m.score*1.5;
+      sn.appendChild(el('circle',{r:r,fill:elColors[m.element]||g.meta.color,opacity:.9}));
+      const tx=el('text',{x:0,y:r+12,fill:'var(--parch)'});tx.textContent=m.name;
+      sn.appendChild(tx);
+      sn.onclick=(e)=>{e.stopPropagation();showSoul(m,g.meta)};
+      gNodes.appendChild(sn);
+    });
+  });
+
+  if(activeGroup)applyActive();
+}
+
+function toggleGroup(gk){
+  activeGroup = activeGroup===gk ? null : gk;
+  applyActive();
+  updateLegend();
+}
+function applyActive(){
+  document.querySelectorAll('.snode').forEach(s=>s.classList.remove('show'));
+  document.querySelectorAll('.member-edge').forEach(e=>e.classList.remove('show'));
+  document.querySelectorAll('.gnode,.group-edge').forEach(n=>n.classList.remove('dim'));
+  if(activeGroup){
+    document.querySelectorAll('.snode.'+activeGroup).forEach(s=>s.classList.add('show'));
+    document.querySelectorAll('.member-edge[data-group="'+activeGroup+'"]').forEach(e=>e.classList.add('show'));
+    gkeys.filter(g=>g!==activeGroup).forEach(g=>{
+      document.querySelectorAll('.gnode[data-group="'+g+'"]').forEach(n=>n.classList.add('dim'));
+    });
+  }
+}
+
+const panel=document.getElementById('panel');
+function showSoul(m,gmeta){
+  const c=elColors[m.element]||gmeta.color;
+  panel.style.setProperty('color-scheme','dark');
+  panel.innerHTML=`
+    <button class="panel-close" onclick="document.getElementById('panel').classList.remove('open')">&times;</button>
+    <div class="panel-el" style="color:${c}">${gmeta.label} · ${gmeta.en}</div>
+    <div class="panel-name">${esc(m.name)}</div>
+    <div class="panel-code" style="color:${c}">${esc(m.code)}</div>
+    <div class="panel-role">${esc(m.role)||''}</div>
+    <div class="panel-sec">この星座への共鳴語</div>
+    <div class="panel-matched">${m.matched.map(w=>`<span style="color:${c};border-color:${c}44">${w}</span>`).join('')}</div>
+  `;
+  panel.classList.add('open');
+}
+function esc(s){return(s||'').replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]))}
+
+// legend
+const legend=document.getElementById('legend');
+function buildLegend(){
+  legend.innerHTML='';
+  gkeys.forEach(gk=>{
+    const g=GROUPS[gk];
+    const b=document.createElement('button');
+    b.dataset.group=gk;
+    b.innerHTML=`<span class="dot" style="background:${g.meta.color}"></span>${g.meta.label}<span class="ct">${g.members.length}</span>`;
+    b.onclick=()=>toggleGroup(gk);
+    legend.appendChild(b);
+  });
+}
+function updateLegend(){
+  document.querySelectorAll('.legend button').forEach(b=>{
+    const gk=b.dataset.group;
+    if(gk===activeGroup){b.classList.add('active');
+      b.style.background=GROUPS[gk].meta.color;b.style.borderColor=GROUPS[gk].meta.color}
+    else{b.classList.remove('active');b.style.background='';b.style.borderColor=''}
+  });
+}
+
+svg.addEventListener('click',()=>{if(activeGroup){activeGroup=null;applyActive();updateLegend()}});
+
+buildLegend();draw();
+addEventListener('resize',()=>{draw()});
+</script>
+</body>
+</html>

@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>魂の登録 ∞ New Soul Entry</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#0a0a14; --ink2:#10101f; --ink3:#16162a;
+  --parch:#ece6d8; --parch-dim:#9a96a8;
+  --fire:#ff6b4a; --water:#3dd5d0; --earth:#d4af37; --air:#9d7bff; --spirit:#ff5e9c;
+  --line:rgba(236,230,216,.1);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  background:var(--ink); color:var(--parch);
+  font-family:'Zen Kaku Gothic New',sans-serif;
+  overflow-x:hidden; line-height:1.6;
+}
+::selection{background:var(--spirit);color:var(--ink)}
+
+/* ATMOSPHERE */
+.void{position:fixed;inset:0;z-index:0;pointer-events:none}
+.void canvas{width:100%;height:100%;display:block}
+.grain{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.04;mix-blend-mode:overlay}
+
+
+.section-head{display:flex;align-items:baseline;gap:1.5rem;margin-bottom:1rem;flex-wrap:wrap}
+.section-head h2{font-family:'Cormorant',serif;font-size:clamp(2rem,5vw,3.5rem);font-weight:500}
+.section-head .idx{font-family:'JetBrains Mono',monospace;font-size:.7rem;letter-spacing:.3em;
+  color:var(--parch-dim)}
+.section-desc{color:var(--parch-dim);max-width:50ch;margin-bottom:3rem;font-size:.95rem}
+
+/* MODAL */
+.modal{position:fixed;inset:0;z-index:100;display:none;align-items:center;justify-content:center;
+  padding:2rem;background:rgba(5,5,12,.85);backdrop-filter:blur(8px)}
+.modal.open{display:flex;animation:fadeUp .4s}
+.modal-card{position:relative;background:var(--ink2);border:1px solid var(--line);
+  border-radius:8px;max-width:540px;width:100%;padding:3rem;overflow:hidden}
+.modal-card::before{content:"";position:absolute;top:0;left:0;right:0;height:140px;
+  background:radial-gradient(ellipse at 50% 0%,var(--glow,var(--air)),transparent 70%);
+  opacity:.18;pointer-events:none}
+.modal-close{position:absolute;top:1.5rem;right:1.5rem;background:none;border:none;
+  color:var(--parch-dim);cursor:pointer;font-size:1.5rem;line-height:1;transition:.2s;z-index:2}
+.modal-close:hover{color:var(--parch);transform:rotate(90deg)}
+.modal-el{font-family:'JetBrains Mono',monospace;font-size:.65rem;letter-spacing:.3em;
+  text-transform:uppercase;color:var(--glow,var(--air));margin-bottom:1rem}
+.modal-name{font-family:'Cormorant',serif;font-size:2.8rem;font-weight:500;line-height:1;margin-bottom:.5rem}
+.modal-code{font-family:'JetBrains Mono',monospace;font-size:1rem;font-weight:500;
+  color:var(--glow,var(--air));margin:1.5rem 0;letter-spacing:.03em;line-height:1.6}
+.modal-role{font-size:1rem;line-height:1.7;color:var(--parch);margin-bottom:2rem}
+.modal-grid{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);
+  border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.modal-field{background:var(--ink2);padding:1rem 1.2rem}
+.modal-field .k{font-family:'JetBrains Mono',monospace;font-size:.6rem;letter-spacing:.2em;
+  text-transform:uppercase;color:var(--parch-dim);margin-bottom:.4rem}
+.modal-field .v{font-size:.95rem}
+.modal-perspective-btn{margin-top:1.8rem;width:100%;background:none;border:1px solid var(--glow,var(--air));
+  color:var(--glow,var(--air));padding:.9rem 1.2rem;border-radius:3px;cursor:pointer;
+  font-family:'Zen Kaku Gothic New';font-weight:500;font-size:.85rem;transition:.25s}
+.modal-perspective-btn:hover{background:var(--glow,var(--air));color:var(--ink)}
+
+
+/* HAMBURGER NAV */
+.hamburger{position:fixed;top:1.5rem;right:1.5rem;z-index:90;width:46px;height:46px;
+  background:var(--ink2);border:1px solid var(--line);border-radius:4px;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
+  transition:.3s}
+.hamburger:hover{border-color:var(--parch-dim)}
+.hamburger span{display:block;width:20px;height:1.5px;background:var(--parch);
+  transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .35s}
+.hamburger.open span:nth-child(1){transform:translateY(6.5px) rotate(45deg)}
+.hamburger.open span:nth-child(2){opacity:0}
+.hamburger.open span:nth-child(3){transform:translateY(-6.5px) rotate(-45deg)}
+
+.navmenu{position:fixed;top:0;right:0;height:100vh;width:320px;max-width:85vw;z-index:95;
+  background:linear-gradient(180deg,var(--ink2),var(--ink));border-left:1px solid var(--line);
+  padding:6rem 1.5rem 2rem;display:flex;flex-direction:column;gap:.6rem;
+  transform:translateX(100%);transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+.navmenu.open{transform:translateX(0)}
+.nav-link{display:flex;align-items:center;gap:1rem;padding:1.1rem 1.2rem;border-radius:4px;
+  border:1px solid var(--line);text-decoration:none;color:var(--parch);transition:.25s;
+  background:var(--ink2)}
+.nav-link:hover{border-color:var(--air);transform:translateX(-4px)}
+.nav-link.active{border-color:var(--spirit);background:rgba(255,94,156,.06)}
+.nav-link.active .nav-ico{color:var(--spirit)}
+.nav-ico{font-family:'Cormorant',serif;font-size:1.6rem;color:var(--parch-dim);width:1.6rem;
+  text-align:center;flex-shrink:0}
+.nav-text{font-family:'Zen Kaku Gothic New';font-weight:700;font-size:1rem;display:flex;
+  flex-direction:column;gap:.2rem}
+.nav-text small{font-family:'JetBrains Mono',monospace;font-weight:400;font-size:.65rem;
+  letter-spacing:.15em;color:var(--parch-dim)}
+.navmenu-overlay{position:fixed;inset:0;z-index:92;background:rgba(5,5,12,.6);
+  backdrop-filter:blur(4px);opacity:0;visibility:hidden;transition:opacity .4s,visibility .4s}
+.navmenu-overlay.open{opacity:1;visibility:visible}
+@media(max-width:600px){
+  .hamburger{top:1rem;right:1rem}
+}
+
+/* RANKINGS */
+.rankings{position:relative;z-index:2;max-width:1400px;margin:0 auto;padding:5rem 2rem 2rem}
+.rank-tabs{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:2.5rem}
+.rank-tab{background:var(--ink2);border:1px solid var(--line);color:var(--parch-dim);
+  padding:.9rem 1.5rem;border-radius:3px;cursor:pointer;font-family:'Zen Kaku Gothic New';
+  font-weight:500;font-size:.95rem;transition:.25s;display:flex;align-items:center;gap:.7rem}
+.rank-tab:hover{color:var(--parch);border-color:var(--parch-dim);transform:translateY(-2px)}
+.rank-tab .ico{font-family:'JetBrains Mono',monospace;font-size:1.1rem}
+.rank-tab.active{color:var(--ink);font-weight:700}
+.rank-tab.active[data-tab="compat"]{background:var(--spirit);border-color:var(--spirit)}
+.rank-tab.active[data-tab="work"]{background:var(--fire);border-color:var(--fire)}
+.rank-tab.active[data-tab="fortune"]{background:var(--earth);border-color:var(--earth)}
+.rank-intro{color:var(--parch-dim);font-size:.92rem;margin-bottom:2rem;max-width:54ch;line-height:1.7}
+.rank-intro .wk{color:var(--earth);font-family:'JetBrains Mono',monospace;font-size:.85rem}
+
+/* PERSPECTIVE SWITCHER */
+.perspective{display:flex;align-items:center;gap:.9rem;flex-wrap:wrap;margin-bottom:1.8rem;
+  background:var(--ink2);border:1px solid var(--line);border-radius:6px;padding:1rem 1.3rem}
+.perspective .pl{font-family:'JetBrains Mono',monospace;font-size:.65rem;letter-spacing:.2em;
+  text-transform:uppercase;color:var(--parch-dim);white-space:nowrap}
+.perspective select{flex:1;min-width:160px;background:var(--ink);border:1px solid var(--line);
+  color:var(--parch);padding:.6rem 1rem;border-radius:3px;font-family:'Zen Kaku Gothic New';
+  font-size:.9rem;cursor:pointer}
+.perspective select:focus{outline:none;border-color:var(--air)}
+.perspective .ptag{font-family:'JetBrains Mono',monospace;font-size:.65rem;padding:.35rem .8rem;
+  border-radius:2px;border:1px solid;white-space:nowrap;display:none}
+.perspective.active .ptag{display:inline-block}
+.perspective .pclear{background:none;border:1px solid var(--line);color:var(--parch-dim);
+  padding:.5rem 1rem;border-radius:3px;cursor:pointer;font-family:'JetBrains Mono',monospace;
+  font-size:.65rem;letter-spacing:.1em;text-transform:uppercase;transition:.2s;display:none}
+.perspective.active .pclear{display:inline-block}
+.perspective .pclear:hover{color:var(--parch);border-color:var(--parch-dim)}
+.rank-row.you-row::before{opacity:1;width:4px}
+.rank-vs{font-family:'Cormorant',serif;font-size:1rem;color:var(--parch-dim);font-style:italic;margin:0 .3rem}
+.rank-list{display:flex;flex-direction:column;gap:.8rem}
+.rank-row{display:flex;align-items:center;gap:1.2rem;background:var(--ink2);border:1px solid var(--line);
+  border-radius:6px;padding:1.1rem 1.4rem;cursor:pointer;transition:.3s;position:relative;overflow:hidden}
+.rank-row::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--rc,var(--parch-dim));opacity:.6}
+.rank-row:hover{transform:translateX(4px);border-color:var(--rc,var(--parch-dim))}
+.rank-num{font-family:'Cormorant',serif;font-size:2.4rem;font-weight:600;line-height:1;
+  width:3rem;text-align:center;flex-shrink:0;color:var(--rc,var(--parch))}
+.rank-num.gold{color:#ffd87a}.rank-num.silver{color:#d8d8e8}.rank-num.bronze{color:#e0a060}
+.rank-main{flex:1;min-width:0}
+.rank-names{font-family:'Zen Kaku Gothic New';font-weight:700;font-size:1.1rem;margin-bottom:.3rem;
+  display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}
+.rank-x{color:var(--spirit);font-family:'Cormorant',serif;font-style:italic;font-size:1.2rem}
+.rank-code{font-family:'JetBrains Mono',monospace;font-size:.68rem;color:var(--parch-dim);
+  line-height:1.5;word-break:break-word}
+.rank-sub{font-size:.82rem;color:var(--parch-dim);line-height:1.5}
+.rank-shared{display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.4rem}
+.rank-shared span{font-family:'JetBrains Mono',monospace;font-size:.6rem;padding:.2rem .55rem;
+  border:1px solid var(--line);border-radius:2px;color:var(--rc,var(--parch-dim))}
+.rank-score{text-align:right;flex-shrink:0}
+.rank-score .sv{font-family:'JetBrains Mono',monospace;font-size:1.4rem;font-weight:700;color:var(--rc,var(--parch))}
+.rank-score .sl{font-family:'JetBrains Mono',monospace;font-size:.55rem;letter-spacing:.2em;
+  text-transform:uppercase;color:var(--parch-dim);margin-top:.2rem}
+.rank-orbs{display:flex;gap:.3rem;flex-shrink:0}
+.rank-orb{width:13px;height:13px;border-radius:50%;box-shadow:0 0 10px var(--oc);background:var(--oc)}
+.fortune-bars{display:flex;gap:.5rem;margin-top:.5rem;flex-wrap:wrap}
+.fbar{display:flex;align-items:center;gap:.35rem;font-family:'JetBrains Mono',monospace;font-size:.6rem;color:var(--parch-dim)}
+.fbar .track{width:42px;height:4px;background:var(--line);border-radius:2px;overflow:hidden}
+.fbar .fill{height:100%;border-radius:2px}
+.bday-star{color:var(--earth);font-size:.7rem;font-family:'JetBrains Mono',monospace;
+  border:1px solid rgba(212,175,55,.3);padding:.2rem .5rem;border-radius:2px;white-space:nowrap}
+
+footer{position:relative;z-index:2;text-align:center;padding:4rem 2rem;border-top:1px solid var(--line);
+  font-family:'JetBrains Mono',monospace;font-size:.65rem;letter-spacing:.2em;
+  text-transform:uppercase;color:var(--parch-dim)}
+footer .inf{font-size:1.2rem;color:var(--spirit);margin:0 .3rem}
+
+@media(max-width:600px){
+  .codex{padding:4rem 1.2rem 6rem}
+  .modal-card{padding:2rem 1.5rem}
+  .modal-name{font-size:2rem}
+  .modal-grid{grid-template-columns:1fr}
+  .controls{position:static}
+}
+@media(prefers-reduced-motion:reduce){
+  *{animation-duration:.01ms!important;animation-iteration-count:1!important;
+    transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
+/* HAMBURGER NAV */
+.hamburger{position:fixed;top:1.5rem;right:1.5rem;z-index:90;width:46px;height:46px;
+  background:var(--ink2);border:1px solid var(--line);border-radius:4px;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
+  transition:.3s}
+.hamburger:hover{border-color:var(--parch-dim)}
+.hamburger span{display:block;width:20px;height:1.5px;background:var(--parch);
+  transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .35s}
+.hamburger.open span:nth-child(1){transform:translateY(6.5px) rotate(45deg)}
+.hamburger.open span:nth-child(2){opacity:0}
+.hamburger.open span:nth-child(3){transform:translateY(-6.5px) rotate(-45deg)}
+
+.navmenu{position:fixed;top:0;right:0;height:100vh;width:320px;max-width:85vw;z-index:95;
+  background:linear-gradient(180deg,var(--ink2),var(--ink));border-left:1px solid var(--line);
+  padding:6rem 1.5rem 2rem;display:flex;flex-direction:column;gap:.6rem;
+  transform:translateX(100%);transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+.navmenu.open{transform:translateX(0)}
+.nav-link{display:flex;align-items:center;gap:1rem;padding:1.1rem 1.2rem;border-radius:4px;
+  border:1px solid var(--line);text-decoration:none;color:var(--parch);transition:.25s;
+  background:var(--ink2)}
+.nav-link:hover{border-color:var(--air);transform:translateX(-4px)}
+.nav-link.active{border-color:var(--spirit);background:rgba(255,94,156,.06)}
+.nav-link.active .nav-ico{color:var(--spirit)}
+.nav-ico{font-family:'Cormorant',serif;font-size:1.6rem;color:var(--parch-dim);width:1.6rem;
+  text-align:center;flex-shrink:0}
+.nav-text{font-family:'Zen Kaku Gothic New';font-weight:700;font-size:1rem;display:flex;
+  flex-direction:column;gap:.2rem}
+.nav-text small{font-family:'JetBrains Mono',monospace;font-weight:400;font-size:.65rem;
+  letter-spacing:.15em;color:var(--parch-dim)}
+.navmenu-overlay{position:fixed;inset:0;z-index:92;background:rgba(5,5,12,.6);
+  backdrop-filter:blur(4px);opacity:0;visibility:hidden;transition:opacity .4s,visibility .4s}
+.navmenu-overlay.open{opacity:1;visibility:visible}
+@media(max-width:600px){
+  .hamburger{top:1rem;right:1rem}
+}
+
+
+
+/* PAGE HEADER */
+.page-header{position:relative;z-index:2;max-width:1400px;margin:0 auto;padding:6.5rem 2rem 0}
+.page-eyebrow{font-family:'JetBrains Mono',monospace;font-size:.7rem;letter-spacing:.5em;
+  text-transform:uppercase;color:var(--parch-dim);margin-bottom:1.2rem}
+.page-title{font-family:'Cormorant',serif;font-weight:500;font-size:clamp(2.5rem,8vw,5.5rem);
+  line-height:1;letter-spacing:-.02em;margin-bottom:.6rem}
+.page-title .jp{font-family:'Zen Kaku Gothic New';font-weight:500;
+  font-size:clamp(1.1rem,3vw,1.8rem);letter-spacing:.2em;color:var(--parch-dim);
+  display:block;margin-top:.8rem}
+.page-sub{font-family:'Cormorant',serif;font-style:italic;font-size:1.05rem;
+  color:var(--parch-dim);max-width:54ch;margin-top:1.2rem}
+
+/* REGISTRATION FORM */
+.form-section{position:relative;z-index:2;max-width:760px;margin:0 auto;padding:3rem 2rem 8rem}
+.form-card{background:var(--ink2);border:1px solid var(--line);border-radius:8px;padding:2.5rem;
+  margin-bottom:1.5rem}
+.form-card h3{font-family:'Cormorant',serif;font-weight:500;font-size:1.5rem;margin-bottom:.3rem}
+.form-card .fc-sub{font-family:'JetBrains Mono',monospace;font-size:.65rem;letter-spacing:.2em;
+  text-transform:uppercase;color:var(--parch-dim);margin-bottom:1.8rem}
+.field-grid{display:grid;grid-template-columns:1fr 1fr;gap:1.2rem}
+.field{display:flex;flex-direction:column;gap:.5rem}
+.field.full{grid-column:1/-1}
+.field label{font-family:'JetBrains Mono',monospace;font-size:.65rem;letter-spacing:.15em;
+  text-transform:uppercase;color:var(--parch-dim)}
+.field label .req{color:var(--spirit);margin-left:.3rem}
+.field input,.field select,.field textarea{
+  background:var(--ink);border:1px solid var(--line);color:var(--parch);
+  padding:.8rem 1rem;border-radius:3px;font-family:'Zen Kaku Gothic New';font-size:.95rem;
+  transition:.25s;width:100%}
+.field input:focus,.field select:focus,.field textarea:focus{outline:none;border-color:var(--air);
+  box-shadow:0 0 0 3px rgba(157,123,255,.15)}
+.field textarea{resize:vertical;min-height:4.5rem;font-family:'Zen Kaku Gothic New'}
+.field select{cursor:pointer;appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239a96a8' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 1rem center;background-size:16px}
+.field .hint{font-size:.72rem;color:var(--parch-dim);line-height:1.5}
+.time-row{display:flex;gap:.6rem;align-items:center}
+.time-row input{flex:1}
+.time-row .colon{font-family:'JetBrains Mono',monospace;color:var(--parch-dim)}
+.time-unknown{display:flex;align-items:center;gap:.5rem;margin-top:.3rem;
+  font-family:'JetBrains Mono',monospace;font-size:.65rem;color:var(--parch-dim);cursor:pointer}
+.time-unknown input{width:auto;flex:none}
+
+/* OUTPUT */
+.output-card{background:var(--ink2);border:1px solid var(--line);border-radius:8px;padding:2.5rem}
+.output-card h3{font-family:'Cormorant',serif;font-weight:500;font-size:1.5rem;margin-bottom:.3rem}
+.output-card .fc-sub{font-family:'JetBrains Mono',monospace;font-size:.65rem;letter-spacing:.2em;
+  text-transform:uppercase;color:var(--parch-dim);margin-bottom:1.5rem}
+.output-pre{background:var(--ink);border:1px solid var(--line);border-radius:4px;padding:1.2rem 1.4rem;
+  font-family:'JetBrains Mono',monospace;font-size:.78rem;line-height:1.9;color:var(--parch);
+  white-space:pre-wrap;word-break:break-word;max-height:260px;overflow-y:auto;margin-bottom:1.2rem}
+.output-pre .ok{color:var(--air)}
+.output-pre .empty{color:var(--parch-dim);opacity:.5}
+.copy-btn{width:100%;background:var(--spirit);border:none;color:var(--ink);
+  padding:1rem 1.5rem;border-radius:3px;cursor:pointer;font-family:'Zen Kaku Gothic New';
+  font-weight:700;font-size:.95rem;transition:.25s;letter-spacing:.05em}
+.copy-btn:hover{filter:brightness(1.1);transform:translateY(-1px)}
+.copy-btn.copied{background:var(--air)}
+.copy-btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+.output-note{font-size:.78rem;color:var(--parch-dim);line-height:1.7;margin-top:1.2rem;
+  border-top:1px solid var(--line);padding-top:1.2rem}
+.output-note b{color:var(--parch)}
+
+@media(max-width:600px){
+  .field-grid{grid-template-columns:1fr}
+  .form-card,.output-card{padding:1.6rem}
+}
+
+@media(prefers-reduced-motion:reduce){
+  *{animation-duration:.01ms!important;animation-iteration-count:1!important;
+    transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
+</style>
+</head>
+<body>
+<div class="void"><canvas id="nebula"></canvas></div>
+<svg class="grain"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="3"/></filter><rect width="100%" height="100%" filter="url(#n)"/></svg>
+
+<button class="hamburger" id="hamburger" aria-label="メニュー">
+  <span></span><span></span><span></span>
+</button>
+<nav class="navmenu" id="navmenu">
+  <a href="soul-codex.html" class="nav-link" data-page="codex">
+    <span class="nav-ico">∞</span>
+    <span class="nav-text">The Registry<small>魂コード図鑑</small></span>
+  </a>
+  <a href="soul-rankings-compat.html" class="nav-link" data-page="compat">
+    <span class="nav-ico">♡</span>
+    <span class="nav-text">相性<small>Resonant Harmony</small></span>
+  </a>
+  <a href="soul-rankings-work.html" class="nav-link" data-page="work">
+    <span class="nav-ico">⚒</span>
+    <span class="nav-text">ビジネス、チーム<small>Driven to Succeed</small></span>
+  </a>
+  <a href="soul-rankings-fortune.html" class="nav-link" data-page="fortune">
+    <span class="nav-ico">✦</span>
+    <span class="nav-text">今週の運勢<small>Weekly Fortune</small></span>
+  </a>
+  <a href="soul-map-3d.html" class="nav-link" data-page="map3d">
+    <span class="nav-ico">◈</span>
+    <span class="nav-text">3D相関図<small>Soul Nexus 3D</small></span>
+  </a>
+  <a href="soul-registration.html" class="nav-link active" data-page="registration">
+    <span class="nav-ico">✎</span>
+    <span class="nav-text">魂の登録<small>New Soul Entry</small></span>
+  </a>
+</nav>
+<div class="navmenu-overlay" id="navmenu-overlay"></div>
+
+<header class="page-header">
+  <div class="page-eyebrow">Soul Code Codex ∞ · 構造リーディング</div>
+  <h1 class="page-title">New Soul Entry<span class="jp">魂の登録</span></h1>
+  <p class="page-sub">新しい魂の情報を入力すると、魂コード図鑑DBへの追加用テキストが生成される。下の「Claude用にコピー」を押してチャットに貼り付けると、その場でNotionに登録される。</p>
+</header>
+
+<section class="form-section">
+  <div class="form-card">
+    <h3>基本情報</h3>
+    <div class="fc-sub">Basic Information · 必須項目には ✦ マーク</div>
+    <div class="field-grid">
+      <div class="field full">
+        <label>名前 <span class="req">✦</span></label>
+        <input type="text" id="f-name" placeholder="例：山田 太郎、〇〇さん、ニックネームなど" autocomplete="off">
+      </div>
+      <div class="field">
+        <label>生年月日 <span class="req">✦</span></label>
+        <input type="date" id="f-birth" min="1900-01-01" max="2030-12-31">
+      </div>
+      <div class="field">
+        <label>性別</label>
+        <select id="f-gender">
+          <option value="">— 未選択 —</option>
+          <option value="女">女</option><option value="男">男</option><option value="その他/不明">その他/不明</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>出生時刻</label>
+        <div class="time-row">
+          <input type="number" id="f-time-h" placeholder="HH" min="0" max="23">
+          <span class="colon">:</span>
+          <input type="number" id="f-time-m" placeholder="MM" min="0" max="59">
+        </div>
+        <label class="time-unknown"><input type="checkbox" id="f-time-unknown">出生時刻は不明（記録しない）</label>
+      </div>
+      <div class="field">
+        <label>血液型</label>
+        <select id="f-blood">
+          <option value="">— 未選択 —</option>
+          <option value="A">A型</option>
+          <option value="B">B型</option>
+          <option value="O">O型</option>
+          <option value="AB">AB型</option>
+        </select>
+      </div>
+      <div class="field full">
+        <label>出生地</label>
+        <input type="text" id="f-birthplace" placeholder="例：東京都渋谷区、大阪府吹田市" autocomplete="off">
+      </div>
+      <div class="field">
+        <label>記入日</label>
+        <input type="date" id="f-entrydate">
+        <div class="hint">登録作業を行った日付（自動で本日が入ります）</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="form-card">
+    <h3>関係性・補足</h3>
+    <div class="fc-sub">Relationships & Notes · 任意項目</div>
+    <div class="field-grid">
+      <div class="field">
+        <label>紹介者</label>
+        <input type="text" id="f-referrer" placeholder="例：〇〇さんの紹介" autocomplete="off">
+      </div>
+      <div class="field">
+        <label>現在の仕事</label>
+        <input type="text" id="f-job" placeholder="例：会社員、フリーランス" autocomplete="off">
+      </div>
+      <div class="field full">
+        <label>兄弟姉妹</label>
+        <input type="text" id="f-siblings" placeholder="例：兄1人・妹1人" autocomplete="off">
+      </div>
+      <div class="field full">
+        <label>備考</label>
+        <textarea id="f-note" placeholder="その他、メモしておきたいこと（魂コード召喚の参考情報など）"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <div class="output-card">
+    <h3>GPT への登録テキスト</h3>
+    <div class="fc-sub">Generated Entry · このテキストをコピーしてチャットに貼り付け</div>
+    <div class="output-pre" id="output">入力内容がここに表示されます…</div>
+    <button class="copy-btn" id="copy-btn" disabled>コピーしてClaudeに貼り付ける用に準備</button>
+    <div class="output-note">
+      <b>使い方：</b>「Claude用にコピー」ボタンを押すとクリップボードにコピーされる。Claudeとのチャットに貼り付けて送信すると、魂コード図鑑DB（Notion）に新規メンバーとして登録される。魂コードの召喚も同時に依頼できる。
+    </div>
+  </div>
+</section>
+
+<footer>魂コード図鑑 <span class="inf">∞</span> Soul Code Codex · 構造リーディングであり占いではない</footer>
+
+<script>
+const $ = id => document.getElementById(id);
+const fields = ['f-name','f-birth','f-entrydate','f-gender','f-time-h','f-time-m','f-time-unknown',
+  'f-blood','f-birthplace','f-referrer','f-job','f-siblings','f-note'];
+
+function buildOutput(){
+  const name = $('f-name').value.trim();
+  const birth = $('f-birth').value;
+  const entrydate = $('f-entrydate').value;
+  const gender = $('f-gender').value;
+  const blood = $('f-blood').value;
+  const birthplace = $('f-birthplace').value.trim();
+  const referrer = $('f-referrer').value.trim();
+  const job = $('f-job').value.trim();
+  const siblings = $('f-siblings').value.trim();
+  const note = $('f-note').value.trim();
+  const timeUnknown = $('f-time-unknown').checked;
+  const th = $('f-time-h').value, tm = $('f-time-m').value;
+
+  if(!name && !birth){
+    $('output').innerHTML = '<span class="empty">入力内容がここに表示されます…</span>';
+    $('copy-btn').disabled = true;
+    $('copy-btn').textContent = 'Claude用にコピー';
+    return;
+  }
+
+  let birthDisplay = birth;
+  if(birth){
+    const [y,m,d] = birth.split('-');
+    birthDisplay = `${y}年${parseInt(m)}月${parseInt(d)}日`;
+  }
+
+  let entryDisplay = entrydate;
+  if(entrydate){
+    const [ey,em,ed] = entrydate.split('-');
+    entryDisplay = `${ey}年${parseInt(em)}月${parseInt(ed)}日`;
+  }
+
+  let timeStr = '';
+  if(!timeUnknown && th!=='' && tm!==''){
+    timeStr = `${th.padStart(2,'0')}:${tm.padStart(2,'0')}`;
+  }
+
+  const lines = [];
+  lines.push('魂コード図鑑に新規メンバーを登録してください！');
+  lines.push('');
+  if(entryDisplay) lines.push(`記入日：${entryDisplay}`);
+  lines.push(`名前：${name||'（未入力）'}`);
+  lines.push(`生年月日：${birthDisplay||'（未入力）'}`);
+  if(gender) lines.push(`性別：${gender}`);
+  if(timeStr) lines.push(`出生時刻：${timeStr}`);
+  if(blood) lines.push(`血液型：${blood}型`);
+  if(birthplace) lines.push(`出生地：${birthplace}`);
+  if(referrer) lines.push(`紹介者：${referrer}`);
+  if(job) lines.push(`現在の仕事：${job}`);
+  if(siblings) lines.push(`兄弟姉妹：${siblings}`);
+  if(note) lines.push(`備考：${note}`);
+
+  const text = lines.join('\n');
+  $('output').innerHTML = '<span class="ok">' + text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/\n/g,'<br>') + '</span>';
+
+  const ready = name && birth;
+  $('copy-btn').disabled = !ready;
+  $('copy-btn').textContent = ready ? 'Claude用にコピー ✦' : '名前と生年月日は必須です';
+  $('copy-btn')._text = text;
+  $('copy-btn').classList.remove('copied');
+}
+
+fields.forEach(id=>{
+  const el=$(id);
+  el.addEventListener('input',buildOutput);
+  el.addEventListener('change',buildOutput);
+});
+
+$('f-time-unknown').addEventListener('change',e=>{
+  const dis = e.target.checked;
+  $('f-time-h').disabled = dis;
+  $('f-time-m').disabled = dis;
+  if(dis){ $('f-time-h').value=''; $('f-time-m').value=''; }
+  buildOutput();
+});
+
+$('copy-btn').addEventListener('click', async ()=>{
+  const text = $('copy-btn')._text;
+  if(!text) return;
+  try{
+    await navigator.clipboard.writeText(text);
+  }catch(e){
+    const ta=document.createElement('textarea');
+    ta.value=text;document.body.appendChild(ta);ta.select();
+    document.execCommand('copy');ta.remove();
+  }
+  $('copy-btn').textContent = 'コピーしました ✓';
+  $('copy-btn').classList.add('copied');
+  setTimeout(()=>{
+    if($('copy-btn')._text===text) buildOutput();
+  },1800);
+});
+
+// 記入日のデフォルトを本日に設定
+(function(){
+  const today = new Date();
+  const yyyy = today.getFullYear();
+  const mm = String(today.getMonth()+1).padStart(2,'0');
+  const dd = String(today.getDate()).padStart(2,'0');
+  $('f-entrydate').value = `${yyyy}-${mm}-${dd}`;
+})();
+
+buildOutput();
+
+// ---- AMBIENT NEBULA ----
+const nb=document.getElementById('nebula'),nx=nb.getContext('2d');
+function initNebula(){nb.width=innerWidth;nb.height=innerHeight}
+initNebula();addEventListener('resize',initNebula);
+const blobs=[{x:.2,y:.3,c:'rgba(157,123,255,.06)',r:400},
+  {x:.8,y:.6,c:'rgba(255,94,156,.05)',r:450},
+  {x:.5,y:.9,c:'rgba(61,213,208,.04)',r:380}];
+let nt=0;
+function drawNebula(){
+  nx.clearRect(0,0,nb.width,nb.height);nt+=.002;
+  blobs.forEach((b,i)=>{
+    const x=(b.x+Math.sin(nt+i)*.05)*nb.width,y=(b.y+Math.cos(nt+i*1.3)*.05)*nb.height;
+    const g=nx.createRadialGradient(x,y,0,x,y,b.r);
+    g.addColorStop(0,b.c);g.addColorStop(1,'transparent');
+    nx.fillStyle=g;nx.fillRect(0,0,nb.width,nb.height);
+  });
+  requestAnimationFrame(drawNebula);
+}
+drawNebula();
+
+// ---- HAMBURGER NAV ----
+(function(){
+  const hb=document.getElementById('hamburger');
+  const menu=document.getElementById('navmenu');
+  const overlay=document.getElementById('navmenu-overlay');
+  function toggle(){
+    hb.classList.toggle('open');
+    menu.classList.toggle('open');
+    overlay.classList.toggle('open');
+  }
+  hb.addEventListener('click',toggle);
+  overlay.addEventListener('click',toggle);
+  addEventListener('keydown',e=>{if(e.key==='Escape'&&menu.classList.contains('open'))toggle()});
+})();
+
+</script>
+</body>
+</html>
